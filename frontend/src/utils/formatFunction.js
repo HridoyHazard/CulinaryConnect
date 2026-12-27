@@ -1,26 +1,44 @@
-// utils/formatFunctions.js
+const parseDateValue = (value) => {
+  if (!value) return null;
+  const date = value instanceof Date ? value : new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
+};
 
-function formatDate(checkInDate) {
-  const date = new Date(checkInDate);
-  const day = date.getUTCDate();
-  const month = date.getUTCMonth() + 1; // Months are 0-indexed, so we add 1
-  const year = date.getUTCFullYear();
+export const formatDate = (value) => {
+  const date = parseDateValue(value);
+  if (!date) return "—";
 
-  return `${day}|${month}|${year}`;
-}
+  return date.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+};
 
-function formatTime(dateString) {
-  const date = new Date(dateString);
+export const formatTime = (value) => {
+  if (typeof value === "string") {
+    const plainTime = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(value);
+    if (plainTime) {
+      const date = new Date();
+      date.setHours(Number(plainTime[1]), Number(plainTime[2]), 0, 0);
+      return date.toLocaleTimeString("en-US", {
+        hour: "numeric",
+        minute: "2-digit",
+      });
+    }
+  }
 
-  // Convert to a 12-hour format with AM/PM
-  const options = {
-    hour: "2-digit",
+  const date = parseDateValue(value);
+  if (!date) return "—";
+
+  return date.toLocaleTimeString("en-US", {
+    hour: "numeric",
     minute: "2-digit",
-    hour12: true, // Use 12-hour clock
-  };
+  });
+};
 
-  return date.toLocaleTimeString("en-US", options);
-}
-
-// Export both functions
-export { formatDate, formatTime };
+export const formatCurrency = (value) =>
+  new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+  }).format(Number(value) || 0);

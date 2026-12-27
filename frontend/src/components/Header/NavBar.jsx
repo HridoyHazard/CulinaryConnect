@@ -1,256 +1,349 @@
-import * as React from "react";
-import AppBar from "@mui/material/AppBar";
-import Box from "@mui/material/Box";
-import Toolbar from "@mui/material/Toolbar";
-import ShoppingCartIcon from "@mui/icons-material/ShoppingCart";
-import Typography from "@mui/material/Typography";
-import IconButton from "@mui/material/IconButton";
-import MenuItem from "@mui/material/MenuItem";
-import Menu from "@mui/material/Menu";
-import LocalMallIcon from "@mui/icons-material/LocalMall";
-import WidgetsIcon from "@mui/icons-material/Widgets";
-import { Link, useNavigate } from "react-router-dom";
-import { Avatar, Badge, Button, Divider } from "@mui/material";
-import HomeIcon from "@mui/icons-material/Home";
-import RestaurantMenuIcon from "@mui/icons-material/RestaurantMenu";
-import TocIcon from "@mui/icons-material/Toc";
-import BookOnlineIcon from "@mui/icons-material/BookOnline";
-import AdminPanelSettingsIcon from "@mui/icons-material/AdminPanelSettings";
+import { useState } from "react";
+import { useSelector } from "react-redux";
+import { Link as RouterLink, useLocation, useNavigate } from "react-router-dom";
+import {
+  AppBar,
+  Avatar,
+  Badge,
+  Box,
+  Button,
+  Container,
+  Divider,
+  Drawer,
+  IconButton,
+  List,
+  ListItemButton,
+  ListItemIcon,
+  ListItemText,
+  Menu,
+  MenuItem,
+  Stack,
+  Toolbar,
+  Tooltip,
+  Typography,
+} from "@mui/material";
+import {
+  AdminPanelSettingsOutlined,
+  BookOnlineOutlined,
+  CloseRounded,
+  HomeOutlined,
+  LogoutRounded,
+  MenuRounded,
+  PersonOutlineRounded,
+  ReceiptLongOutlined,
+  RestaurantMenuRounded,
+  ShoppingBagOutlined,
+  TableRestaurantOutlined,
+} from "../Icons";
 import "./nav.css";
-import { useLogoutMutation } from "../../Slice/userSlice";
-import { logout } from "../../Slice/authSlice";
-import { useSelector, useDispatch } from "react-redux";
-import { clearCartItems } from "../../Slice/cartSlice";
-import LogoutOutlinedIcon from "@mui/icons-material/LogoutOutlined";
-import { Payment } from "@mui/icons-material";
 
-export default function NavBar() {
-  const dispatch = useDispatch();
+const publicLinks = [
+  { label: "Home", to: "/", icon: <HomeOutlined /> },
+  { label: "Menu", to: "/menu", icon: <RestaurantMenuRounded /> },
+  { label: "Tables", to: "/tables", icon: <TableRestaurantOutlined /> },
+];
+
+const NavBar = () => {
   const navigate = useNavigate();
-
-  const [logoutApiCall] = useLogoutMutation();
-
-  const [anchorEl, setAnchorEl] = React.useState(null);
-  const [userAnchorEl, setUserAnchorEl] = React.useState(null);
+  const location = useLocation();
   const { userInfo } = useSelector((state) => state.auth);
-  const { cartItems, selectedTables } = useSelector((state) => state.cart);
+  const { cartItems } = useSelector((state) => state.cart);
 
-  const handleMenu = (event) => {
-    setAnchorEl(event.currentTarget);
-  };
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [userMenuAnchor, setUserMenuAnchor] = useState(null);
 
-  const [anchorElUser, setAnchorElUser] = React.useState(null);
+  const cartCount = cartItems.reduce(
+    (total, item) => total + Number(item.quantity || 0),
+    0
+  );
+  const navLinks = userInfo
+    ? [
+        ...publicLinks,
+        { label: "Bookings", to: "/bookings", icon: <BookOnlineOutlined /> },
+      ]
+    : publicLinks;
 
-  const handleOpenUserMenu = (event) => {
-    setAnchorElUser(event.currentTarget);
-  };
+  const isActive = (to) =>
+    to === "/" ? location.pathname === "/" : location.pathname.startsWith(to);
 
-  const handleCloseUserMenu = () => {
-    setAnchorElUser(null);
-  };
+  const closeDrawer = () => setDrawerOpen(false);
 
-  const handleClose = () => {
-    setAnchorEl(null);
-  };
-
-  const handleUserMenu = (event) => {
-    setUserAnchorEl(event.currentTarget);
-  };
-
-  const handleUserClose = () => {
-    setUserAnchorEl(null);
-  };
-
-  const logoutHandler = async () => {
-    try {
-      await logoutApiCall().unwrap();
-      dispatch(logout());
-      dispatch(clearCartItems());
-      navigate("/login");
-    } catch (err) {
-      console.error(err);
-    }
+  const logoutHandler = () => {
+    setUserMenuAnchor(null);
+    closeDrawer();
+    // Leave protected pages before clearing auth so their guard cannot redirect to login.
+    navigate("/logout");
   };
 
   return (
-    <Box sx={{ flexGrow: 1 }}>
-      <AppBar sx={{ backgroundColor: "white" }} position="static">
-        <Toolbar>
-          <Typography
-            variant="h6"
-            component="div"
-            sx={{
-              flexGrow: 1,
-              color: "#e52b34",
-              fontSize: "35px",
-              fontFamily: '"Dancing Script", cursive',
-              fontWeight: 600,
-            }}
+    <AppBar position="sticky" className="site-header" elevation={0}>
+      <Container maxWidth="lg">
+        <Toolbar disableGutters sx={{ minHeight: { xs: 68, md: 78 } }}>
+          <Box
+            component={RouterLink}
+            to="/"
+            className="brand"
+            aria-label="Culinary Connect home"
           >
-            Culinary Connect
-          </Typography>
-          {userInfo && (
-            <IconButton component={Link} to="/cart" size="large" color="error">
-              <Badge
-                badgeContent={cartItems.length}
-                color="error"
-                overlap="circular"
+            <Box component="span" className="brand-mark" aria-hidden="true">
+              C
+            </Box>
+            <Box>
+              <Typography component="span" className="brand-name">
+                Culinary Connect
+              </Typography>
+              <Typography component="span" className="brand-tagline">
+                Seasonal kitchen & table
+              </Typography>
+            </Box>
+          </Box>
+
+          <Box component="nav" aria-label="Primary" className="desktop-nav">
+            {navLinks.map((link) => (
+              <Button
+                key={link.to}
+                component={RouterLink}
+                to={link.to}
+                className={`nav-link${isActive(link.to) ? " active" : ""}`}
               >
-                <ShoppingCartIcon />
-              </Badge>
-            </IconButton>
-          )}
-          <div>
-            <IconButton
-              size="large"
-              aria-label="account of current user"
-              aria-controls="menu-appbar"
-              aria-haspopup="true"
-              onClick={handleMenu}
-              color="error"
-              sx={{ margin: "0 10px" }}
-            >
-              <WidgetsIcon />
-            </IconButton>
+                {link.label}
+              </Button>
+            ))}
+          </Box>
+
+          <Box sx={{ flexGrow: 1 }} />
+
+          <Stack direction="row" spacing={0.75} alignItems="center">
             {userInfo && (
-              <>
+              <Tooltip title="View your cart">
                 <IconButton
-                  aria-label="account of current user"
-                  aria-controls="user-menu"
-                  aria-haspopup="true"
-                  color="error"
-                  onClick={handleOpenUserMenu}
-                  sx={{ p: 0, "&:hover": { bgcolor: "transparent" } }}
+                  component={RouterLink}
+                  to="/cart"
+                  aria-label={`Cart with ${cartCount} items`}
+                  className="header-icon-button"
                 >
-                  <Avatar
+                  <Badge badgeContent={cartCount} color="primary" max={99}>
+                    <ShoppingBagOutlined />
+                  </Badge>
+                </IconButton>
+              </Tooltip>
+            )}
+
+            {userInfo ? (
+              <>
+                <Button
+                  onClick={(event) => setUserMenuAnchor(event.currentTarget)}
+                  className="account-button"
+                  aria-label="Open account menu"
+                  aria-controls={userMenuAnchor ? "account-menu" : undefined}
+                  aria-haspopup="true"
+                  aria-expanded={userMenuAnchor ? "true" : undefined}
+                >
+                  <Avatar className="account-avatar">
+                    {userInfo.name?.charAt(0).toUpperCase() || "U"}
+                  </Avatar>
+                  <Box
+                    component="span"
                     sx={{
-                      bgcolor: "error.main",
-                      width: 25,
-                      height: 25,
-                      fontSize: "1rem",
-                      mr: 1,
+                      display: { xs: "none", lg: "block" },
+                      textAlign: "left",
+                      lineHeight: 1.2,
                     }}
                   >
-                    {userInfo?.name?.[0]}
-                  </Avatar>
-                  <Typography
-                    variant="body1"
-                    sx={{
-                      color: "text.primary",
-                      fontWeight: 500,
-                      display: { xs: "none", sm: "block" },
-                    }}
-                  ></Typography>
-                </IconButton>
-
+                    <Typography component="span" fontSize="0.8rem" fontWeight={700}>
+                      {userInfo.name?.split(" ")[0] || "Account"}
+                    </Typography>
+                    <Typography
+                      component="span"
+                      display="block"
+                      fontSize="0.68rem"
+                      color="text.secondary"
+                    >
+                      {userInfo.isAdmin ? "Administrator" : "Guest"}
+                    </Typography>
+                  </Box>
+                </Button>
                 <Menu
-                  id="user-menu"
-                  anchorEl={anchorElUser}
-                  open={Boolean(anchorElUser)}
-                  onClose={handleCloseUserMenu}
-                  PaperProps={{
-                    elevation: 0,
-                    sx: {
-                      mt: 1.5,
-                      minWidth: 160,
-                      borderRadius: 1,
-                      boxShadow: "0 4px 12px rgba(0,0,0,0.15)",
-                      "& .MuiAvatar-root": {
-                        width: 32,
-                        height: 32,
-                        ml: -0.5,
-                        mr: 1,
+                  id="account-menu"
+                  anchorEl={userMenuAnchor}
+                  open={Boolean(userMenuAnchor)}
+                  onClose={() => setUserMenuAnchor(null)}
+                  transformOrigin={{ horizontal: "right", vertical: "top" }}
+                  anchorOrigin={{ horizontal: "right", vertical: "bottom" }}
+                  slotProps={{
+                    paper: {
+                      sx: {
+                        mt: 1.5,
+                        minWidth: 230,
+                        p: 1,
+                        border: "1px solid rgba(32,36,31,.12)",
+                        boxShadow: "0 18px 45px rgba(45,37,26,.14)",
                       },
                     },
                   }}
-                  transformOrigin={{ horizontal: "right", vertical: "top" }}
-                  anchorOrigin={{ horizontal: "right", vertical: "bottom" }}
                 >
+                  <Box sx={{ px: 1.5, py: 1 }}>
+                    <Typography fontWeight={800} noWrap>
+                      {userInfo.name}
+                    </Typography>
+                    <Typography variant="caption" color="text.secondary" noWrap>
+                      {userInfo.email}
+                    </Typography>
+                  </Box>
+                  <Divider sx={{ my: 1 }} />
                   <MenuItem
-                    onClick={() => {
-                 
-                      if (userInfo?.user?.isAdmin === true) {
-                        navigate("/adminprofile");
-                      } else {
-                        navigate("/profile");
-                      }
-                      handleCloseUserMenu();
-                    }}
-                    sx={{ py: 1.5 }}
+                    component={RouterLink}
+                    to={userInfo.isAdmin ? "/adminprofile" : "/profile"}
+                    onClick={() => setUserMenuAnchor(null)}
                   >
-                    <Avatar sx={{ bgcolor: "action.selected" }} />{" "}
-                    {userInfo?.user?.name || "User"}
+                    <ListItemIcon>
+                      {userInfo.isAdmin ? (
+                        <AdminPanelSettingsOutlined fontSize="small" />
+                      ) : (
+                        <PersonOutlineRounded fontSize="small" />
+                      )}
+                    </ListItemIcon>
+                    {userInfo.isAdmin ? "Admin dashboard" : "My profile"}
                   </MenuItem>
-                  <Divider />
                   <MenuItem
-                    onClick={logoutHandler}
-                    sx={{ py: 1.5, color: "error.main" }}
+                    component={RouterLink}
+                    to="/bookings"
+                    onClick={() => setUserMenuAnchor(null)}
                   >
-                    <LogoutOutlinedIcon sx={{ opacity: 0.8, mr: 1 }} />
-                    Logout
+                    <ListItemIcon>
+                      <ReceiptLongOutlined fontSize="small" />
+                    </ListItemIcon>
+                    My bookings
+                  </MenuItem>
+                  <MenuItem onClick={logoutHandler} sx={{ color: "error.main" }}>
+                    <ListItemIcon sx={{ color: "inherit" }}>
+                      <LogoutRounded fontSize="small" />
+                    </ListItemIcon>
+                    Sign out
                   </MenuItem>
                 </Menu>
               </>
+            ) : (
+              <Stack
+                direction="row"
+                spacing={1}
+                sx={{ display: { xs: "none", sm: "flex" } }}
+              >
+                <Button component={RouterLink} to="/login" color="inherit">
+                  Sign in
+                </Button>
+                <Button
+                  component={RouterLink}
+                  to="/register"
+                  variant="contained"
+                >
+                  Reserve a table
+                </Button>
+              </Stack>
             )}
 
-            <Menu
-              id="menu-appbar"
-              anchorEl={anchorEl}
-              anchorOrigin={{
-                vertical: "top",
-                horizontal: "right",
-              }}
-              keepMounted
-              transformOrigin={{
-                vertical: "top",
-                horizontal: "right",
-              }}
-              open={Boolean(anchorEl)}
-              onClose={handleClose}
+            <IconButton
+              className="header-icon-button mobile-menu-button"
+              aria-label="Open navigation menu"
+              onClick={() => setDrawerOpen(true)}
             >
-              <Link to="/home">
-                <MenuItem onClick={handleClose}>
-                  <Button startIcon={<HomeIcon />}>Home</Button>
-                </MenuItem>
-              </Link>
-              <Link to="/menu">
-                <MenuItem onClick={handleClose}>
-                  <Button startIcon={<RestaurantMenuIcon />}>Menu</Button>
-                </MenuItem>
-              </Link>
-              <Link to="/tables">
-                <MenuItem onClick={handleClose}>
-                  <Button startIcon={<TocIcon />}>Tables</Button>
-                </MenuItem>
-              </Link>
-              {userInfo && (
-                <Link to="/bookings">
-                  <MenuItem onClick={handleClose}>
-                    <Button startIcon={<BookOnlineIcon />}>Bookings</Button>
-                  </MenuItem>
-                </Link>
-              )}
-              {selectedTables?.table_no && (
-                <Link to="/checkout">
-                  <MenuItem onClick={handleClose}>
-                    <Button startIcon={<Payment />}>Checkout</Button>
-                  </MenuItem>
-                </Link>
-              )}
-
-              {!userInfo && (
-                <Link to="/login">
-                  <MenuItem onClick={handleClose}>
-                    <Button startIcon={<AdminPanelSettingsIcon />}>
-                      Login
-                    </Button>
-                  </MenuItem>
-                </Link>
-              )}
-            </Menu>
-          </div>
+              <MenuRounded />
+            </IconButton>
+          </Stack>
         </Toolbar>
-      </AppBar>
-    </Box>
+      </Container>
+
+      <Drawer
+        anchor="right"
+        open={drawerOpen}
+        onClose={closeDrawer}
+        PaperProps={{ sx: { width: "min(340px, 88vw)", p: 2.5 } }}
+      >
+        <Box
+          sx={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            mb: 2,
+          }}
+        >
+          <Typography className="brand-name">Culinary Connect</Typography>
+          <IconButton onClick={closeDrawer} aria-label="Close navigation menu">
+            <CloseRounded />
+          </IconButton>
+        </Box>
+        <Divider />
+        <List sx={{ py: 2 }}>
+          {navLinks.map((link) => (
+            <ListItemButton
+              key={link.to}
+              component={RouterLink}
+              to={link.to}
+              selected={isActive(link.to)}
+              onClick={closeDrawer}
+              sx={{ borderRadius: 2, mb: 0.5 }}
+            >
+              <ListItemIcon sx={{ minWidth: 38 }}>{link.icon}</ListItemIcon>
+              <ListItemText primary={link.label} />
+            </ListItemButton>
+          ))}
+          {userInfo && (
+            <ListItemButton
+              component={RouterLink}
+              to="/cart"
+              selected={isActive("/cart")}
+              onClick={closeDrawer}
+              sx={{ borderRadius: 2, mb: 0.5 }}
+            >
+              <ListItemIcon sx={{ minWidth: 38 }}>
+                <ShoppingBagOutlined />
+              </ListItemIcon>
+              <ListItemText primary={`Cart (${cartCount})`} />
+            </ListItemButton>
+          )}
+        </List>
+        <Box sx={{ mt: "auto", pt: 2, borderTop: "1px solid", borderColor: "divider" }}>
+          {userInfo ? (
+            <Stack spacing={1.25}>
+              <Button
+                component={RouterLink}
+                to={userInfo.isAdmin ? "/adminprofile" : "/profile"}
+                variant="outlined"
+                onClick={closeDrawer}
+                fullWidth
+              >
+                {userInfo.isAdmin ? "Admin dashboard" : "My profile"}
+              </Button>
+              <Button color="error" onClick={logoutHandler} fullWidth>
+                Sign out
+              </Button>
+            </Stack>
+          ) : (
+            <Stack spacing={1.25}>
+              <Button
+                component={RouterLink}
+                to="/login"
+                variant="outlined"
+                onClick={closeDrawer}
+                fullWidth
+              >
+                Sign in
+              </Button>
+              <Button
+                component={RouterLink}
+                to="/register"
+                variant="contained"
+                onClick={closeDrawer}
+                fullWidth
+              >
+                Create an account
+              </Button>
+            </Stack>
+          )}
+        </Box>
+      </Drawer>
+    </AppBar>
   );
-}
+};
+
+export default NavBar;

@@ -1,158 +1,193 @@
-import React, { useState, useEffect } from "react";
-import {
-  Grid,
-  Paper,
-  Typography,
-  Button,
-  Box,
-  Chip,
-  IconButton,
-  Divider,
-} from "@mui/material";
-import { CheckCircle, Cancel, People } from "@mui/icons-material";
-import { useNavigate } from "react-router-dom";
+import { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
+import { Link as RouterLink, Navigate, useNavigate } from "react-router-dom";
+import {
+  Box,
+  Button,
+  Card,
+  Chip,
+  Skeleton,
+  Stack,
+  Typography,
+} from "@mui/material";
+import {
+  ArrowBackRounded,
+  ArrowForwardRounded,
+  CheckCircleRounded,
+  PeopleAltOutlined,
+  TableRestaurantOutlined,
+} from "../Icons";
+import BookingSteps from "./BookingSteps";
+import { setSelectedTable } from "../../Slice/cartSlice";
 import { useGetTablesQuery } from "../../Slice/tableSlice";
-import { selectedTables } from "../../Slice/cartSlice";
-import { ta } from "date-fns/locale";
-import { set } from "date-fns";
+import { getImageSrcSet, getOptimizedImageUrl } from "../../utils/image";
+import "./booking.css";
 
 const TableBook = () => {
-  const navigate = useNavigate();
   const dispatch = useDispatch();
-  const [selectedTable, setSelectedTable] = useState(null);
-  const [TableData, setTableData] = useState([]);
+  const navigate = useNavigate();
+  const { bookingInformation, selectedTable } = useSelector(
+    (state) => state.cart
+  );
+  const { data: tables = [], isLoading, isError, refetch } = useGetTablesQuery();
+  const [selectedId, setSelectedId] = useState(selectedTable?._id || null);
 
-  // Fetch tables from API
-  const { data: tables, error, isLoading } = useGetTablesQuery();
+  if (!bookingInformation?.checkInDate || !bookingInformation?.checkOutTime) {
+    return <Navigate to="/information" replace />;
+  }
 
-  const handleTableSelect = (table) => {
-    if (table.status.toLowerCase() !== "available") return;
-
-    setTableData(table);
-
-    setSelectedTable(table._id);
-  };
+  const chosenTable = tables.find((table) => table._id === selectedId);
 
   const handleProceed = () => {
-    dispatch(selectedTables(TableData));
+    if (!chosenTable || chosenTable.status !== "Available") return;
+    dispatch(setSelectedTable(chosenTable));
     navigate("/checkout");
   };
 
   return (
-    <Box
-      sx={{
-        minHeight: "100vh",
-        alignItems: "center",
-        justifyContent: "center",
-        p: 6,
-        backgroundColor: "background.paper",
-      }}
-    >
-      <Typography className="first-title" variant="h6">
-        Table
-      </Typography>
-      <Typography
-        className="second-title"
-        variant="h4"
-        sx={{ margin: "16px 0" }}
-      >
-        Select Your Table
-      </Typography>
+    <Box component="section" className="page booking-page">
+      <BookingSteps current={1} />
 
-      <Grid container spacing={3}>
-        {tables?.map((table) => (
-          <Grid item xs={12} sm={6} md={4} key={table._id}>
-            <Paper
-              elevation={3}
-              sx={{
-                p: 2,
-                cursor:
-                  table.status === "Available" ? "pointer" : "not-allowed",
-                border:
-                  selectedTable === table._id
-                    ? "2px solid #4caf50"
-                    : "2px solid transparent",
-                opacity: table.status === "booked" ? 0.6 : 1,
-                transition: "all 0.3s ease",
-                "&:hover": {
-                  transform:
-                    table.status === "Available" ? "translateY(-5px)" : "none",
-                },
-              }}
-              onClick={() => handleTableSelect(table)}
-            >
-              <Box sx={{ display: "flex", justifyContent: "space-between" }}>
-                <Typography variant="h5" component="div">
-                  {table.table_no}
-                </Typography>
-
-                {table.status === "Available" ? (
-                  <CheckCircle color="success" />
-                ) : (
-                  <Cancel color="error" />
-                )}
-              </Box>
-
-              <Divider sx={{ my: 2 }} />
-
-              <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                <People color="action" />
-                <Typography variant="body1">
-                  {table.seating_capacity} People
-                </Typography>
-              </Box>
-
-              <Chip
-                label={table.status.toUpperCase()}
-                color={table.status === "Available" ? "success" : "error"}
-                size="small"
-                sx={{ mt: 2 }}
-              />
-            </Paper>
-          </Grid>
-        ))}
-      </Grid>
-
-      <Box
-        sx={{
-          mt: 3,
-          display: "flex",
-          justifyContent: "space-between",
-          gap: 2, // Add space between the buttons
-        }}
-      >
-        <Button
-          variant="outlined"
-          onClick={() => navigate("/information")} // Go back to the previous page
-          size="large"
-          sx={{
-            px: 5,
-            py: 1.5,
-            fontSize: "1.1rem",
-            borderRadius: 2,
-          }}
-        >
-          Go Back
-        </Button>
-        <Button
-          variant="contained"
-          size="large"
-          disabled={!selectedTable}
-          onClick={handleProceed}
-          sx={{
-            px: 6,
-            py: 1.5,
-            fontSize: "1.1rem",
-            borderRadius: 2,
-            "&:disabled": {
-              backgroundColor: "grey.300",
-            },
-          }}
-        >
-          Proceed to Checkout
-        </Button>
+      <Box className="page-header booking-header">
+        <Typography className="section-kicker">Step two of three</Typography>
+        <Typography component="h1" className="section-title">
+          Pick your favourite spot.
+        </Typography>
+        <Typography className="section-lead">
+          Available tables update live. Choose the setting that suits your
+          party — we will hold it while you complete checkout.
+        </Typography>
       </Box>
+
+      {isLoading && (
+        <Box className="table-choice-grid" aria-label="Loading tables">
+          {Array.from({ length: 6 }).map((_, index) => (
+            <Skeleton
+              key={index}
+              variant="rounded"
+              height={330}
+              sx={{ borderRadius: 4 }}
+            />
+          ))}
+        </Box>
+      )}
+
+      {isError && (
+        <Box className="surface empty-state">
+          <TableRestaurantOutlined />
+          <h3>We could not load table availability</h3>
+          <p>Please try again before continuing with your reservation.</p>
+          <Button variant="contained" onClick={refetch}>
+            Try again
+          </Button>
+        </Box>
+      )}
+
+      {!isLoading && !isError && tables.length === 0 && (
+        <Box className="surface empty-state">
+          <TableRestaurantOutlined />
+          <h3>No tables have been added yet</h3>
+          <p>Please check back soon or contact the restaurant directly.</p>
+          <Button component={RouterLink} to="/" variant="outlined">
+            Return home
+          </Button>
+        </Box>
+      )}
+
+      {!isLoading && !isError && tables.length > 0 && (
+        <Box className="table-choice-grid">
+          {tables.map((table) => {
+            const available = table.status === "Available";
+            const selected = selectedId === table._id;
+
+            return (
+              <Card
+                component="button"
+                type="button"
+                key={table._id}
+                className={`table-choice${selected ? " selected" : ""}`}
+                onClick={() => available && setSelectedId(table._id)}
+                disabled={!available}
+                aria-pressed={selected}
+                aria-label={`Table ${table.table_no}, seats ${table.seating_capacity}, ${table.status}`}
+              >
+                <Box className="table-choice-media">
+                  <img
+                    src={getOptimizedImageUrl(table.picture, 720)}
+                    srcSet={getImageSrcSet(table.picture)}
+                    sizes="(max-width: 700px) 100vw, (max-width: 1100px) 50vw, 360px"
+                    alt={`Dining table ${table.table_no}`}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                  <Chip
+                    size="small"
+                    label={table.status}
+                    color={available ? "success" : "default"}
+                    className="table-choice-status"
+                  />
+                  {selected && (
+                    <CheckCircleRounded
+                      className="table-choice-check"
+                      aria-hidden="true"
+                    />
+                  )}
+                </Box>
+                <Box className="table-choice-body">
+                  <Typography component="span" className="table-choice-number">
+                    Table {table.table_no}
+                  </Typography>
+                  <Box className="table-choice-capacity">
+                    <PeopleAltOutlined fontSize="small" />
+                    <span>Seats up to {table.seating_capacity} guests</span>
+                  </Box>
+                  <Typography className="table-choice-note">
+                    {available
+                      ? selected
+                        ? "Selected for your booking"
+                        : "Available — select this table"
+                      : "Currently reserved by another guest"}
+                  </Typography>
+                </Box>
+              </Card>
+            );
+          })}
+        </Box>
+      )}
+
+      <Stack
+        direction={{ xs: "column-reverse", sm: "row" }}
+        justifyContent="space-between"
+        alignItems={{ xs: "stretch", sm: "center" }}
+        spacing={1.5}
+        className="surface booking-action-bar"
+      >
+        <Button
+          component={RouterLink}
+          to="/information"
+          color="inherit"
+          startIcon={<ArrowBackRounded />}
+        >
+          Edit date & details
+        </Button>
+        <Box sx={{ textAlign: { xs: "center", sm: "right" } }}>
+          <Typography variant="caption" color="text.secondary" display="block">
+            {chosenTable
+              ? `Table ${chosenTable.table_no} · seats ${chosenTable.seating_capacity}`
+              : "Select an available table to continue"}
+          </Typography>
+          <Button
+            variant="contained"
+            size="large"
+            disabled={!chosenTable || chosenTable.status !== "Available"}
+            onClick={handleProceed}
+            endIcon={<ArrowForwardRounded />}
+            sx={{ mt: 0.75 }}
+          >
+            Continue to checkout
+          </Button>
+        </Box>
+      </Stack>
     </Box>
   );
 };

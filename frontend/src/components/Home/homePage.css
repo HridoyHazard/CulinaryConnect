@@ -1,56 +1,270 @@
-.home{
-    background-image: url(../../assets/images//hero.jpg);
-    background-repeat: no-repeat;
-    background-size: cover;
-    height: 90vh;
-    width: 100vw;
-    color: white;
+.hero {
+  position: relative;
+  min-height: min(760px, calc(100svh - 78px));
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  background: #1c2721;
+  color: #fffdf8;
 }
-.home .content{
-    height: 100%;
-    display: flex;
+
+.hero-image,
+.hero-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.hero-image {
+  object-fit: cover;
+  object-position: center 58%;
+}
+
+.hero-overlay {
+  background:
+    linear-gradient(90deg, rgba(17, 27, 22, 0.92) 0%, rgba(17, 27, 22, 0.74) 44%, rgba(17, 27, 22, 0.22) 78%, rgba(17, 27, 22, 0.3) 100%),
+    linear-gradient(0deg, rgba(17, 27, 22, 0.45), transparent 40%);
+}
+
+.hero-inner {
+  position: relative;
+  z-index: 1;
+  padding-top: 74px;
+  padding-bottom: 74px;
+}
+
+.hero-copy {
+  max-width: 760px;
+}
+
+.hero-kicker {
+  margin-bottom: 20px !important;
+  color: #f0c38e;
+  font-size: 0.76rem !important;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.hero-title {
+  margin: 0;
+  font-family: "Fraunces", Georgia, serif;
+  font-size: clamp(3rem, 7.6vw, 6.35rem);
+  font-weight: 650;
+  line-height: 0.99;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+
+.hero-title em {
+  display: block;
+  margin-top: 0.08em;
+  color: #f2c58f;
+  font-weight: 500;
+}
+
+.hero-lead {
+  max-width: 590px;
+  margin-top: 26px !important;
+  color: rgba(255, 253, 248, 0.82);
+  font-size: clamp(1rem, 1.4vw, 1.12rem);
+  line-height: 1.75;
+}
+
+.hero-secondary-button {
+  border-color: rgba(255, 253, 248, 0.55) !important;
+  color: #fffdf8 !important;
+}
+
+.hero-secondary-button:hover {
+  border-color: #fffdf8 !important;
+  background: rgba(255, 253, 248, 0.1) !important;
+}
+
+.hero-notes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 26px;
+  margin-top: 46px;
+  color: rgba(255, 253, 248, 0.72);
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.hero-notes span {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.hero-notes span::before {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #f0c38e;
+  content: "";
+}
+
+.story-section {
+  padding: 112px 0;
+  background:
+    radial-gradient(circle at 88% 12%, rgba(200, 139, 69, 0.14), transparent 25%),
+    var(--cc-cream);
+}
+
+.story-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+  gap: clamp(48px, 8vw, 104px);
+  align-items: center;
+}
+
+.story-visual {
+  position: relative;
+  padding: 22px 0 0 22px;
+}
+
+.story-frame {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 76%;
+  height: 82%;
+  border: 1.5px solid var(--cc-saffron);
+  border-radius: 4px 42px 4px 42px;
+}
+
+.story-visual img {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  max-height: 640px;
+  object-fit: cover;
+  border-radius: 4px 42px 4px 42px;
+  box-shadow: 0 28px 60px rgba(52, 39, 22, 0.18);
+}
+
+.story-note {
+  position: absolute;
+  right: -18px;
+  bottom: 34px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+  border: 1px solid var(--cc-line);
+  border-radius: 12px;
+  background: var(--cc-paper);
+  box-shadow: 0 18px 40px rgba(45, 37, 26, 0.14);
+  color: var(--cc-ink-soft);
+  font-size: 0.76rem;
+  font-weight: 700;
+  line-height: 1.45;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.story-note-number {
+  color: var(--cc-tomato) !important;
+  font-family: "Fraunces", Georgia, serif;
+  font-size: 1.9rem;
+  font-weight: 650;
+}
+
+.story-highlight {
+  display: flex;
+  gap: 15px;
+  align-items: flex-start;
+}
+
+.story-icon {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--cc-sage);
+  color: var(--cc-forest);
+}
+
+.featured-section {
+  padding: 104px 0 116px;
+  background: var(--cc-paper);
+  border-top: 1px solid var(--cc-line);
+}
+
+.featured-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 32px;
+  margin-bottom: 42px;
+}
+
+.featured-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+}
+
+@media (max-width: 960px) {
+  .story-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .story-visual {
+    max-width: 560px;
+  }
+
+  .featured-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .hero {
+    min-height: 660px;
+  }
+
+  .hero-overlay {
+    background: linear-gradient(90deg, rgba(17, 27, 22, 0.91), rgba(17, 27, 22, 0.62));
+  }
+
+  .hero-inner {
+    padding-top: 56px;
+    padding-bottom: 56px;
+  }
+
+  .hero-notes {
+    margin-top: 34px;
+  }
+
+  .story-section,
+  .featured-section {
+    padding: 72px 0;
+  }
+
+  .featured-heading {
+    align-items: flex-start;
     flex-direction: column;
-    justify-content: center;
-    align-items: center;
-}
-.home .content p{
-    color: lightgray;
-}
-.home .content h2{
-    font-family: sans-serif;
-    font-weight: bold;
-    position: relative;
-    top: -25px;
-}
-.home .content h6{
-    font-family: "Dancing Script", cursive;
-    font-weight: 600;
-    font-size: 40px;
-    color:#e52b34;
-    z-index: 200;
-}
-.home .content button{
-    width: 250px;
-    border-radius: 20px;
-    color: white;
-    background-color: #e52b34 !important;
-    margin-top: 50px;
+  }
+
+  .featured-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
+@media (max-width: 480px) {
+  .story-visual {
+    padding: 16px 0 0 16px;
+  }
 
-
-#About {
-    padding: 50px;
-    height: 600px;
-    background-image: url(../../assets/images/about-image.jpg);
-    background-position: 90%;
-    background-repeat: no-repeat;
-    background-size: contain;
-}
-
-#About p{
-    color: gray;
-    text-align: center;
-    width: 370px;
-    line-height: 30px;
+  .story-note {
+    right: 6px;
+    bottom: 18px;
+  }
 }

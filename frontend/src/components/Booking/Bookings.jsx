@@ -1,152 +1,130 @@
-import React, { useEffect, useState } from "react";
+import { useSelector } from "react-redux";
+import { Link as RouterLink } from "react-router-dom";
 import {
-  Container,
-  Typography,
-  Paper,
-  Table,
-  TableHead,
-  TableBody,
-  TableRow,
-  TableCell,
-  Button,
   Box,
-  CircularProgress,
-  TableContainer,
-  IconButton,
+  Button,
+  Skeleton,
+  Typography,
 } from "@mui/material";
-import { Cancel, CheckCircle } from "@mui/icons-material";
-import { useDispatch, useSelector } from "react-redux";
+import { EventBusyOutlined } from "../Icons";
 import { toast } from "react-toastify";
+import ReservationCard from "./ReservationCard";
+import { useConfirm } from "../ConfirmDialog/ConfirmDialog";
 import {
-  useGetReservationsQuery,
   useCancelReservationMutation,
-  useGetReservationByIdQuery,
+  useGetReservationsByUserQuery,
 } from "../../Slice/reservationSlice";
-import { formatDate, formatTime } from "../../utils/formatFunction";
-import Swal from "sweetalert2";
+import "./booking.css";
 
 const Bookings = () => {
-  const dispatch = useDispatch();
+  const confirm = useConfirm();
   const { userInfo } = useSelector((state) => state.auth);
-  const { data, isLoading, isError, error } = useGetReservationByIdQuery(userInfo?.user?._id);
-  const [cancelReservation] = useCancelReservationMutation();
+  const {
+    data: reservations = [],
+    isLoading,
+    isError,
+    refetch,
+  } = useGetReservationsByUserQuery(userInfo._id);
+  const [cancelReservation, { isLoading: isCancelling }] =
+    useCancelReservationMutation();
 
-  if (isLoading) {
-    return (
-      <Box sx={{ display: "flex", justifyContent: "center", py: 5 }}>
-        <CircularProgress />
-      </Box>
-    );
-  }
-
-  if (isError) {
-    return (
-      <Container maxWidth="lg" sx={{ py: 4, minHeight: "100vh" }}>
-        <Typography className="first-title" variant="h4" sx={{ mb: 4 }}>
-          Your Bookings
-        </Typography>
-        <Paper elevation={3} sx={{ p: 3 }}>
-          <Box sx={{ display: "flex", justifyContent: "center", py: 5, fontStyle: "bold", fontSize: "4rem" }}>
-            <Typography color={error.status === 404 ? "inherit" : "error"}>
-              {error.status === 404 ? "No bookings found." : `Error loading bookings: ${error.message}`}
-            </Typography>
-          </Box>
-        </Paper>
-      </Container>
-    );
-  }
-
-  const handleCancelBooking = async (bookingId) => {
-    const result = await Swal.fire({
-      title: "Are you sure?",
-      text: "Do you really want to cancel this booking?",
-      icon: "warning",
-      showCancelButton: true,
-      confirmButtonText: "Yes, cancel it!",
-      cancelButtonText: "No, keep it",
-      reverseButtons: true,
+  const handleCancel = async (reservation) => {
+    const confirmed = await confirm({
+      title: "Cancel this reservation?",
+      message: `Table ${reservation.table_no} on ${new Date(
+        reservation.check_in_date
+      ).toLocaleDateString()} will be released for other guests.`,
+      confirmLabel: "Cancel reservation",
+      cancelLabel: "Keep booking",
+      tone: "danger",
     });
-    if (result.isConfirmed) {
-      try {
-        await cancelReservation(bookingId);
-        toast.success(`Booking ${bookingId} canceled successfully!`);
-      } catch (error) {
-        toast.error(`Failed to cancel booking ${bookingId}`);
-      }
-    } else {
-      Swal.fire("Cancelled", "Your booking is safe :)", "info");
+
+    if (!confirmed) return;
+
+    try {
+      await cancelReservation(reservation._id).unwrap();
+      toast.success("Reservation cancelled and table released");
+    } catch (error) {
+      toast.error(error?.data?.message || "Unable to cancel this reservation");
     }
   };
 
   return (
-    <Container maxWidth="lg" sx={{ py: 4, minHeight: "100vh" }}>
-      <Typography className="first-title" variant="h4" sx={{ mb: 4 }}>
-        Your Bookings
-      </Typography>
-      <Paper elevation={3} sx={{ p: 3 }}>
-        <TableContainer>
-          <Table>
-            <TableHead>
-              <TableRow>
-                <TableCell>Table Number</TableCell>
-                <TableCell>Status</TableCell>
-                <TableCell>Transaction ID</TableCell>
-                <TableCell>Menu Items</TableCell>
-                <TableCell>Amount</TableCell>
-                <TableCell>Check-in Date</TableCell>
-                <TableCell>Check-in Time</TableCell>
-                <TableCell>Check-out Time</TableCell>
-                <TableCell>Actions</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {data?.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={9} align="center">
-                    No bookings found
-                  </TableCell>
-                </TableRow>
-              ) : (
-                data?.map((booking) => (
-                  <TableRow key={booking._id}>
-                    <TableCell>{booking.table_no}</TableCell>
-                    <TableCell>
-                      {booking.status === "Confirmed" ? (
-                        <CheckCircle sx={{ color: "green" }} />
-                      ) : (
-                        <Cancel sx={{ color: "red" }} />
-                      )}
-                    </TableCell>
-                    <TableCell>{booking.paymentId}</TableCell>
-                    <TableCell>
-                      <ul>
-                        {booking.itemsMenu.map((item, index) => (
-                          <li key={index}>
-                            {item.name} <span style={{ color: "red" }}>{item.quantity}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </TableCell>
-                    <TableCell>${booking.totalAmount}</TableCell>
-                    <TableCell>{formatDate(booking.check_in_date)}</TableCell>
-                    <TableCell>{formatTime(booking.check_in_time)}</TableCell>
-                    <TableCell>{formatTime(booking.check_out_time)}</TableCell>
-                    <TableCell>
-                      <IconButton
-                        color="error"
-                        onClick={() => handleCancelBooking(booking._id)}
-                      >
-                        <Cancel />
-                      </IconButton>
-                    </TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-        </TableContainer>
-      </Paper>
-    </Container>
+    <Box component="section" className="page bookings-page">
+      <Box className="page-header bookings-header">
+        <Box>
+          <Typography className="section-kicker">Your reservations</Typography>
+          <Typography component="h1" className="section-title">
+            Plans worth looking forward to.
+          </Typography>
+          <Typography className="section-lead">
+            Every confirmed table, pre-order, and visit detail lives here.
+          </Typography>
+        </Box>
+        <Button
+          component={RouterLink}
+          to="/information"
+          variant="contained"
+          size="large"
+        >
+          Book another table
+        </Button>
+      </Box>
+
+      {isLoading && (
+        <Box className="reservations-grid" aria-label="Loading bookings">
+          {Array.from({ length: 3 }).map((_, index) => (
+            <Skeleton
+              key={index}
+              variant="rounded"
+              height={390}
+              sx={{ borderRadius: 4 }}
+            />
+          ))}
+        </Box>
+      )}
+
+      {isError && (
+        <Box className="surface empty-state">
+          <EventBusyOutlined />
+          <h3>We could not load your bookings</h3>
+          <p>Please check your connection and try again.</p>
+          <Button variant="contained" onClick={refetch}>
+            Try again
+          </Button>
+        </Box>
+      )}
+
+      {!isLoading && !isError && reservations.length === 0 && (
+        <Box className="surface empty-state">
+          <EventBusyOutlined />
+          <h3>No reservations yet</h3>
+          <p>
+            Choose a date, pick your favourite table, and we will take care of
+            the rest.
+          </p>
+          <Button
+            component={RouterLink}
+            to="/information"
+            variant="contained"
+          >
+            Reserve a table
+          </Button>
+        </Box>
+      )}
+
+      {!isLoading && !isError && reservations.length > 0 && (
+        <Box className="reservations-grid">
+          {reservations.map((reservation) => (
+            <ReservationCard
+              key={reservation._id}
+              reservation={reservation}
+              onCancel={isCancelling ? undefined : handleCancel}
+            />
+          ))}
+        </Box>
+      )}
+    </Box>
   );
 };
 

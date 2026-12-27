@@ -1,417 +1,304 @@
-import React, { useState, useEffect } from "react";
+import { useDispatch, useSelector } from "react-redux";
+import { Link as RouterLink } from "react-router-dom";
 import {
+  Avatar,
   Box,
   Button,
-  Card,
-  Container,
+  Chip,
+  Divider,
+  Skeleton,
+  Stack,
   TextField,
   Typography,
-  Avatar,
-  Grid,
-  useTheme,
-  useMediaQuery,
 } from "@mui/material";
+import {
+  ArrowForwardRounded,
+  BookOnlineOutlined,
+  EmailOutlined,
+  PersonOutlineRounded,
+} from "../components/Icons";
 import { useForm } from "react-hook-form";
-import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
-import { useSelector, useDispatch } from "react-redux";
-import { useProfileMutation } from "../Slice/userSlice";
+import ReservationCard from "../components/Booking/ReservationCard";
+import { useConfirm } from "../components/ConfirmDialog/ConfirmDialog";
 import { setCredentials } from "../Slice/authSlice";
-import LockResetIcon from "@mui/icons-material/LockReset";
-import EventIcon from "@mui/icons-material/Event";
-import { useGetReservationByIdQuery } from "../Slice/reservationSlice";
-import { formatDate, formatTime } from "../utils/formatFunction";
+import {
+  useCancelReservationMutation,
+  useGetReservationsByUserQuery,
+} from "../Slice/reservationSlice";
+import { useUpdateProfileMutation } from "../Slice/userSlice";
+import "./profilePage.css";
 
 const UserProfile = () => {
   const dispatch = useDispatch();
-  const navigate = useNavigate();
-  const theme = useTheme();
-  const isSmallScreen = useMediaQuery(theme.breakpoints.down("md"));
+  const confirm = useConfirm();
   const { userInfo } = useSelector((state) => state.auth);
-
-  console.log(userInfo);
+  const [updateProfile, { isLoading: isUpdating }] = useUpdateProfileMutation();
+  const {
+    data: reservations = [],
+    isLoading: reservationsLoading,
+    isError: reservationsError,
+    refetch: refetchReservations,
+  } = useGetReservationsByUserQuery(userInfo._id);
+  const [cancelReservation, { isLoading: isCancelling }] =
+    useCancelReservationMutation();
 
   const {
     register,
     handleSubmit,
     reset,
+    getValues,
     formState: { errors },
-    watch,
-    trigger,
   } = useForm({
     defaultValues: {
-      name: userInfo?.user?.name || "",
-      email: userInfo?.user?.email || "",
+      name: userInfo.name,
+      email: userInfo.email,
+      password: "",
+      confirmPassword: "",
     },
   });
 
-  const [updateProfile, { isLoading: isUpdating }] = useProfileMutation();
-
-  const { data: reservationData } = useGetReservationByIdQuery(
-    userInfo?.user?._id
-  );
-
-  // Mock bookings data - replace with actual API call
-  useEffect(() => {
-    if (watch("password") !== watch("confirmPassword")) {
-      trigger("confirmPassword");
-    }
-  }, [watch("password"), trigger, watch]);
-
   const submitProfileHandler = async (data) => {
-    console.log(data);
     try {
-      const res = await updateProfile(data).unwrap();
-      dispatch(
-        setCredentials({
-          ...userInfo,
-          user: { ...userInfo.user, name: data.name, email: data.email },
-        })
-      );
+      const payload = { name: data.name.trim(), email: data.email.trim() };
+      if (data.password) payload.password = data.password;
+
+      const response = await updateProfile(payload).unwrap();
+      dispatch(setCredentials(response.user));
       reset({
-        name: data.name,
-        email: data.email,
+        name: response.user.name,
+        email: response.user.email,
         password: "",
         confirmPassword: "",
       });
-
-      toast.success("Profile updated successfully");
-    } catch (err) {
-      toast.error(err?.data?.message || err.error);
+      toast.success("Profile updated");
+    } catch (error) {
+      toast.error(error?.data?.message || "Unable to update your profile");
     }
   };
 
+  const handleCancel = async (reservation) => {
+    const confirmed = await confirm({
+      title: "Cancel this reservation?",
+      message: `Table ${reservation.table_no} will be released for other guests.`,
+      confirmLabel: "Cancel reservation",
+      cancelLabel: "Keep booking",
+      tone: "danger",
+    });
+    if (!confirmed) return;
+
+    try {
+      await cancelReservation(reservation._id).unwrap();
+      toast.success("Reservation cancelled");
+    } catch (error) {
+      toast.error(error?.data?.message || "Unable to cancel this reservation");
+    }
+  };
+
+  const upcomingCount = reservations.filter(
+    (reservation) => reservation.status === "Confirmed"
+  ).length;
+
   return (
-    <Container maxWidth="lg" sx={{ mt: 4, mb: 4, minHeight: "100vh" }}>
-      <Typography variant="h4" gutterBottom sx={{ fontWeight: 600 }}>
-        User Profile
-      </Typography>
+    <Box component="section" className="page profile-page">
+      <Box className="page-header">
+        <Typography className="section-kicker">Your account</Typography>
+        <Typography component="h1" className="section-title">
+          Hello, {userInfo.name.split(" ")[0]}.
+        </Typography>
+        <Typography className="section-lead">
+          Keep your contact details current and review every table you have
+          reserved.
+        </Typography>
+      </Box>
 
-      <Grid container spacing={3}>
-        {/* Profile Section */}
-        <Grid item xs={12} md={4}>
-          <Card sx={{ p: 3, height: "100%" }}>
-            <Box
-              sx={{
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-              }}
-            >
-              <Avatar
-                sx={{ width: 120, height: 120, mb: 2 }}
-                alt={userInfo?.user?.name}
-                src={userInfo?.avatar || ""}
-              />
-              <Typography variant="h5" gutterBottom>
-                {userInfo?.user?.name}
-              </Typography>
-              <Typography variant="body1" color="text.secondary">
-                {userInfo?.user?.email}
-              </Typography>
+      <Box className="profile-layout">
+        <Box component="aside" className="surface profile-summary">
+          <Avatar className="profile-avatar">
+            {userInfo.name.charAt(0).toUpperCase()}
+          </Avatar>
+          <Typography component="h2" className="profile-name">
+            {userInfo.name}
+          </Typography>
+          <Chip
+            size="small"
+            label={userInfo.isAdmin ? "Administrator" : "Guest"}
+            color={userInfo.isAdmin ? "secondary" : "default"}
+          />
+
+          <Divider sx={{ my: 2.5, width: "100%" }} />
+
+          <Stack spacing={1.6} sx={{ width: "100%" }}>
+            <Box className="profile-fact">
+              <EmailOutlined fontSize="small" />
+              <span>{userInfo.email}</span>
             </Box>
-          </Card>
-        </Grid>
+            <Box className="profile-fact">
+              <BookOnlineOutlined fontSize="small" />
+              <span>
+                {upcomingCount} confirmed{" "}
+                {upcomingCount === 1 ? "reservation" : "reservations"}
+              </span>
+            </Box>
+            <Box className="profile-fact">
+              <PersonOutlineRounded fontSize="small" />
+              <span>Member account</span>
+            </Box>
+          </Stack>
+        </Box>
 
-        {/* Update Form Section */}
-        <Grid item xs={12} md={8}>
-          <Card sx={{ p: 3 }}>
-            <form onSubmit={handleSubmit(submitProfileHandler)}>
-              <Grid container spacing={2}>
-                <Grid item xs={12} md={6}>
-                  <TextField
-                    {...register("name", { required: "Name is required" })}
-                    error={!!errors.name}
-                    helperText={errors.name?.message}
-                    label="Username"
-                    fullWidth
-                    margin="normal"
-                  />
-                </Grid>
-                <Grid item xs={12} md={6}>
-                  <TextField
-                    {...register("email", {
-                      required: "Email is required",
-                      pattern: {
-                        value: /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i,
-                        message: "Invalid email address",
-                      },
-                    })}
-                    error={!!errors.email}
-                    helperText={errors.email?.message}
-                    label="Email"
-                    type="email"
-                    fullWidth
-                    margin="normal"
-                  />
-                </Grid>
-                <Grid item xs={12} md={6}>
-                  <TextField
-                    {...register("password", {
-                      minLength: {
-                        value: 6,
-                        message: "Password must be at least 6 characters",
-                      },
-                    })}
-                    error={!!errors.password}
-                    helperText={errors.password?.message}
-                    label="New Password"
-                    type="password"
-                    fullWidth
-                    margin="normal"
-                    InputProps={{
-                      startAdornment: (
-                        <LockResetIcon sx={{ mr: 1, color: "action.active" }} />
-                      ),
-                    }}
-                  />
-                </Grid>
-                <Grid item xs={12} md={6}>
-                  <TextField
-                    {...register("confirmPassword", {
-                      validate: (value) =>
-                        value === watch("password") || "Passwords do not match",
-                    })}
-                    error={!!errors.confirmPassword}
-                    helperText={errors.confirmPassword?.message}
-                    label="Confirm Password"
-                    type="password"
-                    fullWidth
-                    margin="normal"
-                    InputProps={{
-                      startAdornment: (
-                        <LockResetIcon sx={{ mr: 1, color: "action.active" }} />
-                      ),
-                    }}
-                  />
-                </Grid>
-              </Grid>
-              <Button
-                type="submit"
-                variant="contained"
-                size="large"
-                disabled={isUpdating}
-                sx={{ mt: 3 }}
-                fullWidth={isSmallScreen}
-              >
-                {isUpdating ? "Updating..." : "Update Profile"}
-              </Button>
-            </form>
-          </Card>
-        </Grid>
+        <Box className="surface profile-form-card">
+          <Typography component="h2" className="profile-card-title">
+            Personal details
+          </Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.75, mb: 2.5 }}>
+            Update your name or email, or choose a new password. Leave the
+            password fields blank to keep your current one.
+          </Typography>
 
-        {/* Bookings Section */}
-        <Grid item xs={12}>
-          <Card
-            sx={{
-              p: 3,
-              borderRadius: 2,
-              boxShadow: "0 8px 32px rgba(0,0,0,0.05)",
-              background: theme.palette.background.paper,
-            }}
+          <Box
+            component="form"
+            onSubmit={handleSubmit(submitProfileHandler)}
+            className="profile-form"
+            noValidate
           >
-            <Typography
-              variant="h5"
-              gutterBottom
-              sx={{
-                mb: 3,
-                display: "flex",
-                alignItems: "center",
-                color: theme.palette.text.primary,
-                fontWeight: 600,
-              }}
+            <Box className="profile-fields">
+              <TextField
+                {...register("name", {
+                  required: "Name is required",
+                  minLength: { value: 2, message: "Use at least 2 characters" },
+                  maxLength: { value: 80, message: "Maximum 80 characters" },
+                })}
+                label="Full name"
+                autoComplete="name"
+                fullWidth
+                error={Boolean(errors.name)}
+                helperText={errors.name?.message}
+              />
+              <TextField
+                {...register("email", {
+                  required: "Email is required",
+                  pattern: {
+                    value: /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/,
+                    message: "Enter a valid email address",
+                  },
+                })}
+                label="Email address"
+                type="email"
+                autoComplete="email"
+                fullWidth
+                error={Boolean(errors.email)}
+                helperText={errors.email?.message}
+              />
+              <TextField
+                {...register("password", {
+                  minLength: { value: 8, message: "Use at least 8 characters" },
+                  maxLength: { value: 72, message: "Maximum 72 characters" },
+                })}
+                label="New password"
+                type="password"
+                autoComplete="new-password"
+                fullWidth
+                error={Boolean(errors.password)}
+                helperText={errors.password?.message || "Optional"}
+              />
+              <TextField
+                {...register("confirmPassword", {
+                  validate: (value) => {
+                    const password = getValues("password");
+                    if (!password) {
+                      return !value || "Enter a new password first";
+                    }
+                    return value === password || "Passwords do not match";
+                  },
+                })}
+                label="Confirm new password"
+                type="password"
+                autoComplete="new-password"
+                fullWidth
+                error={Boolean(errors.confirmPassword)}
+                helperText={errors.confirmPassword?.message}
+              />
+            </Box>
+
+            <Button
+              type="submit"
+              variant="contained"
+              size="large"
+              disabled={isUpdating}
+              sx={{ mt: 3 }}
             >
-              <EventIcon sx={{ mr: 1, color: theme.palette.primary.main }} /> My
-              Bookings
+              {isUpdating ? "Saving changes…" : "Save changes"}
+            </Button>
+          </Box>
+        </Box>
+      </Box>
+
+      <Box className="profile-bookings">
+        <Box className="profile-bookings-heading">
+          <Box>
+            <Typography className="section-kicker">Your tables</Typography>
+            <Typography component="h2" className="section-title profile-bookings-title">
+              Recent reservations
             </Typography>
+          </Box>
+          <Button
+            component={RouterLink}
+            to="/bookings"
+            variant="outlined"
+            endIcon={<ArrowForwardRounded />}
+          >
+            Manage bookings
+          </Button>
+        </Box>
 
-            <Grid container spacing={2}>
-              {reservationData?.map((booking) => (
-                <Grid
-                  item
-                  xs={12}
-                  sm={6}
-                  lg={4}
-                  key={booking._id}
-                  sx={{ display: "flex" }}
-                >
-                  <Card
-                    sx={{
-                      p: 2,
-                      borderRadius: 2,
-                      transition: "all 0.3s ease",
-                      flex: 1,
-                      display: "flex",
-                      flexDirection: "column",
-                      "&:hover": {
-                        transform: "translateY(-4px)",
-                        boxShadow: theme.shadows[4],
-                      },
-                    }}
-                  >
-                    <Box sx={{ mb: 1 }}>
-                      <Typography
-                        variant="subtitle1"
-                        sx={{
-                          fontWeight: 700,
-                          color: theme.palette.primary.main,
-                          fontSize: "1.1rem",
-                        }}
-                      >
-                        Table #{booking.table_no}
-                      </Typography>
-                    </Box>
+        {reservationsLoading && (
+          <Box className="profile-reservations-grid">
+            {Array.from({ length: 2 }).map((_, index) => (
+              <Skeleton
+                key={index}
+                variant="rounded"
+                height={370}
+                sx={{ borderRadius: 4 }}
+              />
+            ))}
+          </Box>
+        )}
 
-                    <Grid container spacing={1} sx={{ mb: 1 }}>
-                      <Grid item xs={6}>
-                        <Typography
-                          variant="body2"
-                          sx={{ color: theme.palette.text.secondary }}
-                        >
-                          🗓️ {formatDate(booking.check_in_date)}
-                        </Typography>
-                      </Grid>
-                      <Grid item xs={6}>
-                        <Typography
-                          variant="body2"
-                          sx={{ color: theme.palette.text.secondary }}
-                        >
-                          🕒 {formatTime(booking.check_in_time)}
-                        </Typography>
-                        <Typography
-                          variant="body2"
-                          sx={{ color: theme.palette.text.secondary }}
-                        >
-                          🏁 {formatTime(booking.check_out_time)}
-                        </Typography>
-                      </Grid>
-                    </Grid>
+        {reservationsError && (
+          <Box className="surface empty-state">
+            <BookOnlineOutlined />
+            <h3>We could not load your reservations</h3>
+            <Button variant="contained" onClick={refetchReservations} sx={{ mt: 1 }}>
+              Try again
+            </Button>
+          </Box>
+        )}
 
-                    <Box
-                      sx={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                        mb: 1,
-                      }}
-                    >
-                      <Typography
-                        variant="body2"
-                        sx={{ color: theme.palette.text.primary }}
-                      >
-                        👥 {booking.capacity} People
-                      </Typography>
-                      <Typography
-                        variant="body2"
-                        sx={{
-                          fontWeight: 600,
-                          color: theme.palette.success.dark,
-                        }}
-                      >
-                        ${booking.totalAmount}
-                      </Typography>
-                    </Box>
+        {!reservationsLoading && !reservationsError && reservations.length === 0 && (
+          <Box className="surface empty-state">
+            <BookOnlineOutlined />
+            <h3>No reservations yet</h3>
+            <p>When you book a table, all the details will appear here.</p>
+            <Button component={RouterLink} to="/information" variant="contained">
+              Reserve a table
+            </Button>
+          </Box>
+        )}
 
-                    <Box
-                      sx={{
-                        borderTop: `1px solid ${theme.palette.divider}`,
-                        pt: 1,
-                        mb: 1,
-                      }}
-                    >
-                      <Typography
-                        variant="caption"
-                        sx={{
-                          display: "block",
-                          color: theme.palette.text.secondary,
-                          mb: 0.5,
-                        }}
-                      >
-                        Menu Items:
-                      </Typography>
-                      {booking.itemsMenu.map((item) => (
-                        <Box
-                          key={item.name}
-                          sx={{
-                            display: "flex",
-                            justifyContent: "space-between",
-                            alignItems: "center",
-                            fontSize: "0.8rem",
-                            "&:not(:last-child)": { mb: 0.5 },
-                          }}
-                        >
-                          <span>• {item.name}</span>
-                          <span>x{item.quantity}</span>
-                        </Box>
-                      ))}
-                    </Box>
-
-                    <Box
-                      sx={{
-                        display: "flex",
-                        justifyContent: "flex-end",
-                        mt: 1,
-                        marginTop: "auto",
-                      }}
-                    >
-                      <Box
-                        sx={{
-                          px: 1.5,
-                          py: 0.5,
-                          borderRadius: 1,
-                          fontSize: "0.75rem",
-                          fontWeight: 600,
-                          backgroundColor:
-                            booking.status === "Confirmed"
-                              ? theme.palette.success.light
-                              : booking.status === "Cancelled"
-                              ? theme.palette.error.light
-                              : theme.palette.grey[300],
-                          color:
-                            booking.status === "Confirmed"
-                              ? theme.palette.success.contrastText
-                              : booking.status === "Cancelled"
-                              ? theme.palette.error.contrastText
-                              : theme.palette.grey[800],
-                        }}
-                      >
-                        {booking.status}
-                      </Box>
-                    </Box>
-                  </Card>
-                </Grid>
-              ))}
-            </Grid>
-
-            {reservationData?.length === 0 && (
-              <Box
-                sx={{
-                  textAlign: "center",
-                  p: 3,
-                  display: "flex",
-                  flexDirection: "column",
-                  alignItems: "center",
-                }}
-              >
-                <EventIcon
-                  sx={{
-                    fontSize: 40,
-                    color: theme.palette.text.disabled,
-                    mb: 1,
-                  }}
-                />
-                <Typography
-                  variant="body1"
-                  sx={{ color: theme.palette.text.secondary }}
-                >
-                  No bookings found
-                </Typography>
-              </Box>
-            )}
-          </Card>
-        </Grid>
-      </Grid>
-    </Container>
+        {!reservationsLoading && !reservationsError && reservations.length > 0 && (
+          <Box className="profile-reservations-grid">
+            {reservations.slice(0, 3).map((reservation) => (
+              <ReservationCard
+                key={reservation._id}
+                reservation={reservation}
+                onCancel={isCancelling ? undefined : handleCancel}
+              />
+            ))}
+          </Box>
+        )}
+      </Box>
+    </Box>
   );
 };
 

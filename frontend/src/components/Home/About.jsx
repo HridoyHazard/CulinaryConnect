@@ -1,14 +1,104 @@
-import {Container, Typography } from '@mui/material'
-import React from 'react'
+import {
+  Box,
+  Button,
+  Container,
+  Stack,
+  Typography,
+} from "@mui/material";
+import {
+  ArrowForwardRounded,
+  EcoOutlined,
+  LocalFireDepartmentOutlined,
+  WineBarOutlined,
+} from "../Icons";
+import { Link as RouterLink } from "react-router-dom";
+import aboutImage from "../../assets/images/about-image.jpg";
 
-const About = () => {
-  return (
-    <Container id='About'>
-      <Typography  className='first-title' component='h6' sx={{textAlign:'start'}} variant='h6'>About</Typography>
-      <Typography className='second-title' component='h4' sx={{textAlign:'start'}} variant='h4'>Welcome to RegFood</Typography>
-      <Typography component='p'>On her way she met a copy. The copy warned the Little Blind Text, that where it came from it would have been rewritten a thousand times and everything that was left from its origin would be the word "and" and the Little Blind Text should turn around and return to its own, safe country. A small river named Duden flows by their place and supplies it with the necessary regelialia. It is a paradisematic country, in which roasted parts of sentences fly into your mouth.</Typography>
+const highlights = [
+  {
+    icon: <EcoOutlined />,
+    title: "Seasonal produce",
+    copy: "Menus move with the market, so every plate tastes like right now.",
+  },
+  {
+    icon: <LocalFireDepartmentOutlined />,
+    title: "Open kitchen",
+    copy: "Simple techniques, confident flavours, and nothing that needs hiding.",
+  },
+  {
+    icon: <WineBarOutlined />,
+    title: "Thoughtful pairings",
+    copy: "Drinks chosen to lift each dish, from bright sodas to easy reds.",
+  },
+];
+
+const About = () => (
+  <Box component="section" id="our-story" className="story-section">
+    <Container maxWidth="lg">
+      <Box className="story-grid">
+        <Box className="story-visual">
+          <Box className="story-frame" aria-hidden="true" />
+          <img
+            src={aboutImage}
+            alt="A warmly lit dining room set for dinner"
+            loading="lazy"
+            decoding="async"
+          />
+          <Box className="story-note">
+            <Typography component="span" className="story-note-number">
+              01
+            </Typography>
+            <Typography component="span">
+              Cooked to order
+              <br />
+              served with care
+            </Typography>
+          </Box>
+        </Box>
+
+        <Box className="story-copy">
+          <Typography className="section-kicker">Our kitchen</Typography>
+          <Typography component="h2" className="section-title">
+            Cooked with care.
+            <br />
+            Served with a little theatre.
+          </Typography>
+          <Typography className="section-lead">
+            Culinary Connect is built around a simple idea: a great meal should
+            feel effortless. We keep the ingredients honest, the cooking
+            precise, and the welcome warm from the first bite to the last.
+          </Typography>
+
+          <Stack spacing={2.25} sx={{ mt: 4 }}>
+            {highlights.map((item) => (
+              <Box key={item.title} className="story-highlight">
+                <Box className="story-icon" aria-hidden="true">
+                  {item.icon}
+                </Box>
+                <Box>
+                  <Typography fontWeight={800} fontSize="0.96rem">
+                    {item.title}
+                  </Typography>
+                  <Typography variant="body2" color="text.secondary" sx={{ mt: 0.35 }}>
+                    {item.copy}
+                  </Typography>
+                </Box>
+              </Box>
+            ))}
+          </Stack>
+
+          <Button
+            component={RouterLink}
+            to="/menu"
+            endIcon={<ArrowForwardRounded />}
+            sx={{ mt: 3.5, px: 0 }}
+          >
+            See what is cooking
+          </Button>
+        </Box>
+      </Box>
     </Container>
-  )
-}
+  </Box>
+);
 
-export default About
+export default About;

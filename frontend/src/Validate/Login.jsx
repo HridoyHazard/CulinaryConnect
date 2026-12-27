@@ -1,160 +1,128 @@
-import React, { useContext, useEffect, useState } from "react";
-import {
-  Box,
-  Button,
-  Card,
-  Container,
-  Modal,
-  TextField,
-  Typography,
-} from "@mui/material";
-import { useForm } from "react-hook-form";
-import "./auth.css";
-import { Link, useNavigate, useLocation } from "react-router-dom";
-import { ArrowForward } from "@mui/icons-material";
-import { toast } from "react-toastify";
-import { useLoginMutation } from "../Slice/userSlice";
+import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
+import {
+  Link as RouterLink,
+  useLocation,
+  useNavigate,
+} from "react-router-dom";
+import { Button, IconButton, InputAdornment, TextField, Typography } from "@mui/material";
+import {
+  ArrowForwardRounded,
+  VisibilityOffOutlined,
+  VisibilityOutlined,
+} from "../components/Icons";
+import { useForm } from "react-hook-form";
+import { toast } from "react-toastify";
+import AuthLayout from "./AuthLayout";
+import { useLoginMutation } from "../Slice/userSlice";
 import { setCredentials } from "../Slice/authSlice";
-
-const style = {
-  position: "absolute",
-  top: "50%",
-  left: "50%",
-  transform: "translate(-50%, -50%)",
-  width: 270,
-  bgcolor: "white",
-  boxShadow: 24,
-  p: 4,
-};
+import { getSafeRedirect } from "../utils/navigation";
 
 const Login = () => {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-
   const dispatch = useDispatch();
   const navigate = useNavigate();
-
-  const [login, { isLoading }] = useLoginMutation();
-
+  const location = useLocation();
   const { userInfo } = useSelector((state) => state.auth);
-
-  const { search } = useLocation();
-  const sp = new URLSearchParams(search);
-  const redirect = sp.get("redirect") || "/";
-
-  useEffect(() => {
-    if (userInfo) {
-      navigate(redirect);
-    }
-  }, [navigate, redirect, userInfo]);
-
-  //User Details View
-  const [open, setOpen] = React.useState(false);
+  const [login, { isLoading }] = useLoginMutation();
+  const [showPassword, setShowPassword] = useState(false);
+  const redirect = getSafeRedirect(location.search);
 
   const {
     register,
     handleSubmit,
     formState: { errors },
-  } = useForm();
-  //auth function
+  } = useForm({
+    defaultValues: { email: location.state?.email || "", password: "" },
+  });
+
+  useEffect(() => {
+    if (userInfo) navigate(redirect, { replace: true });
+  }, [navigate, redirect, userInfo]);
 
   const submitHandler = async (data) => {
     try {
-      const res = await login({
-        email: data.Email,
-        password: data.Psw,
-      }).unwrap();
-
-      console.log(res);
-      dispatch(setCredentials({ ...res }));
-      navigate(redirect);
-    } catch (err) {
-      toast.error(err?.data?.message || err.error);
+      const response = await login(data).unwrap();
+      dispatch(setCredentials(response.user));
+      toast.success(`Welcome back, ${response.user.name.split(" ")[0]}`);
+      navigate(redirect, { replace: true });
+    } catch (error) {
+      toast.error(error?.data?.message || "Unable to sign in. Please try again.");
     }
   };
 
+  const registerLink =
+    redirect === "/"
+      ? "/register"
+      : `/register?redirect=${encodeURIComponent(redirect)}`;
+
   return (
-    <Container className="Auth">
-      <Typography className="first-title" variant="h6">
-        Sign In
-      </Typography>
-      <Typography className="second-title" variant="h4">
-        Discover Our Flavorful Symphony!
-      </Typography>
-      <Box
-        sx={{
-          display: "flex",
-          justifyContent: "center",
-          alignItems: "center",
-          height: 550,
-        }}
+    <AuthLayout
+      eyebrow="Welcome back"
+      title="Your table is ready."
+      description="Sign in to order ahead, reserve a table, and keep track of your bookings."
+    >
+      <form
+        className="auth-form"
+        onSubmit={handleSubmit(submitHandler)}
+        noValidate
       >
-        <form action="" method="post" onSubmit={handleSubmit(submitHandler)}>
-          <Card className="card" variant="outlined">
-            <TextField
-              {...register("Email", { required: "Enter Email" })}
-              error={errors.Email ? true : false}
-              variant="standard"
-              label="Enter Email"
-              type="email"
-            />
-            <TextField
-              {...register("Psw", { required: "Enter Password" })}
-              error={errors.Psw ? true : false}
-              variant="standard"
-              label="Enter Password"
-              type="password"
-            />
-            <Button
-              sx={{ alignSelf: "flex-start", marginLeft: 3, color: "gray" }}
-              className="hint-btn"
-              onClick={() => setOpen(true)}
-            >
-              Check Hint{" "}
-            </Button>
-            <Box
-              sx={{
-                width: "100%",
-                display: "flex",
-                justifyContent: "space-around",
-                alignItems: "center",
-              }}
-            >
-              <Link to="/">
-                <Button variant="text">Cancel</Button>
-              </Link>
-              <Button
-                variant="contained"
-                type="submit"
-                endIcon={<ArrowForward />}
-              >
-                Login
-              </Button>
-            </Box>
-            <Typography sx={{ textAlign: "center", marginTop: 2 }}>
-              Don't have an account? <Link to="/register">Register Here</Link>
-            </Typography>
-          </Card>
-        </form>
-      </Box>
-      <Modal
-        open={open}
-        onClose={() => setOpen(false)}
-        aria-labelledby="modal-modal-title"
-      >
-        <Card sx={style}>
-          <Typography id="modal-modal-title" variant="h6">
-            UserName
-          </Typography>
-          <Typography component="p">user@gmail.com</Typography>
-          <Typography id="modal-modal-title" variant="h6" marginTop={5}>
-            Password
-          </Typography>
-          <Typography component="p">1234</Typography>
-        </Card>
-      </Modal>
-    </Container>
+        <TextField
+          {...register("email", {
+            required: "Email is required",
+            pattern: {
+              value: /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/,
+              message: "Enter a valid email address",
+            },
+          })}
+          label="Email address"
+          type="email"
+          autoComplete="email"
+          fullWidth
+          error={Boolean(errors.email)}
+          helperText={errors.email?.message}
+        />
+        <TextField
+          {...register("password", { required: "Password is required" })}
+          label="Password"
+          type={showPassword ? "text" : "password"}
+          autoComplete="current-password"
+          fullWidth
+          error={Boolean(errors.password)}
+          helperText={errors.password?.message}
+          InputProps={{
+            endAdornment: (
+              <InputAdornment position="end">
+                <IconButton
+                  onClick={() => setShowPassword((visible) => !visible)}
+                  edge="end"
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                >
+                  {showPassword ? (
+                    <VisibilityOffOutlined />
+                  ) : (
+                    <VisibilityOutlined />
+                  )}
+                </IconButton>
+              </InputAdornment>
+            ),
+          }}
+        />
+        <Button
+          type="submit"
+          variant="contained"
+          size="large"
+          fullWidth
+          disabled={isLoading}
+          endIcon={<ArrowForwardRounded />}
+        >
+          {isLoading ? "Signing in…" : "Sign in"}
+        </Button>
+      </form>
+      <Typography className="auth-switch">
+        New to Culinary Connect?{" "}
+        <RouterLink to={registerLink}>Create an account</RouterLink>
+      </Typography>
+    </AuthLayout>
   );
 };
 

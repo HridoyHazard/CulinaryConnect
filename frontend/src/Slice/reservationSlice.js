@@ -6,7 +6,14 @@ export const reservationSlice = apiSlice.injectEndpoints({
     getReservations: builder.query({
       query: () => RESERVATIONS_URL,
       providesTags: ["Reservation"],
-      keepUnusedDataFor: 5,
+    }),
+    getReservationsByUser: builder.query({
+      query: (userId) => `${RESERVATIONS_URL}/user/${userId}`,
+      providesTags: ["Reservation"],
+    }),
+    getReservationById: builder.query({
+      query: (id) => `${RESERVATIONS_URL}/${id}`,
+      providesTags: ["Reservation"],
     }),
     createReservation: builder.mutation({
       query: (reservationData) => ({
@@ -14,34 +21,30 @@ export const reservationSlice = apiSlice.injectEndpoints({
         method: "POST",
         body: reservationData,
       }),
-      invalidatesTags: ["Reservation"],
+      invalidatesTags: ["Reservation", "Table"],
     }),
     cancelReservation: builder.mutation({
       query: (id) => ({
         url: `${RESERVATIONS_URL}/cancel/${id}`,
         method: "PUT",
       }),
-      invalidatesTags: ["Reservation"],
-    }),
-    getReservationById: builder.query({
-      query: (id) => `${RESERVATIONS_URL}/user/${id}`,
-      providesTags: ["Reservation"],
-      keepUnusedDataFor: 5,
+      invalidatesTags: ["Reservation", "Table"],
     }),
     deleteReservation: builder.mutation({
       query: (id) => ({
         url: `${RESERVATIONS_URL}/${id}`,
         method: "DELETE",
       }),
-      invalidatesTags: ["Reservation"],
+      invalidatesTags: ["Reservation", "Table"],
     }),
   }),
 });
 
 export const {
   useGetReservationsQuery,
+  useGetReservationsByUserQuery,
+  useGetReservationByIdQuery,
   useCreateReservationMutation,
   useCancelReservationMutation,
-  useGetReservationByIdQuery,
   useDeleteReservationMutation,
 } = reservationSlice;

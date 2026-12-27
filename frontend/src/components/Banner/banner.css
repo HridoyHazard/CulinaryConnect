@@ -1,16 +1,63 @@
-.BookingBanner{
-    width: 100%;
-    height: 300px;
-    text-align: center;
-    background-image: url(../../assets/images/slider.jpg);
-    background-repeat: no-repeat;
-    background-size: cover;
-    color: white;
-    background-attachment: fixed;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
+.booking-banner {
+  position: relative;
+  display: grid;
+  min-height: 430px;
+  place-items: center;
+  overflow: hidden;
+  background: #243129;
+  color: #fffdf8;
+  text-align: center;
 }
-.BookingBanner p{
-    letter-spacing: 10px;
+
+.booking-banner > img,
+.booking-banner-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.booking-banner > img {
+  object-fit: cover;
+}
+
+.booking-banner-overlay {
+  background: linear-gradient(rgba(18, 29, 24, 0.72), rgba(18, 29, 24, 0.82));
+}
+
+.booking-banner-content {
+  position: relative;
+  z-index: 1;
+  padding-top: 70px;
+  padding-bottom: 70px;
+}
+
+.booking-banner-kicker {
+  color: #f0c38e;
+}
+
+.booking-banner-kicker::before {
+  display: none;
+}
+
+.booking-banner-title {
+  margin: 0;
+  font-family: "Fraunces", Georgia, serif;
+  font-size: clamp(2.5rem, 6vw, 4.75rem);
+  font-weight: 650;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+}
+
+.booking-banner-copy {
+  max-width: 570px;
+  margin: 18px auto 0 !important;
+  color: rgba(255, 253, 248, 0.82);
+  line-height: 1.7;
+}
+
+@media (max-width: 600px) {
+  .booking-banner {
+    min-height: 390px;
+  }
 }

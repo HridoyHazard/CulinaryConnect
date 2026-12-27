@@ -1,103 +1,164 @@
-import { Box, Typography, Container, Grid } from "@mui/material";
-import React, { useEffect, useState } from "react";
+import { useDeferredValue, useMemo, useState } from "react";
+import {
+  Box,
+  Button,
+  InputAdornment,
+  Skeleton,
+  TextField,
+  Typography,
+} from "@mui/material";
+import { RestaurantMenuRounded, SearchRounded } from "../components/Icons";
 import MenuItem from "../components/MenuCard/MenuItem";
-import Slider from "react-slick";
-import "slick-carousel/slick/slick.css";
-import "slick-carousel/slick/slick-theme.css";
-import "../assets/carouselStyles.css";
 import { useGetMenuQuery } from "../Slice/menuSlice";
+import "./menuPage.css";
+
+const categoryOrder = [
+  "Breakfast",
+  "Appetizers",
+  "Entrees",
+  "Salads",
+  "Pasta",
+  "Desserts",
+  "Beverages",
+];
 
 const MenuPage = () => {
-  const { data: menuData, error, isLoading } = useGetMenuQuery();
-  const [sliderKey, setSliderKey] = useState(0);
-  const [groupedData, setGroupedData] = useState({});
+  const { data: menu = [], isLoading, isError, refetch } = useGetMenuQuery();
+  const [selectedCategory, setSelectedCategory] = useState("All");
+  const [search, setSearch] = useState("");
+  const deferredSearch = useDeferredValue(search);
 
-  useEffect(() => {
-    if (menuData) {
-      const grouped = menuData.reduce((acc, item) => {
-        const category = item.category;
-        acc[category] = acc[category] || [];
-        acc[category].push(item);
-        return acc;
-      }, {});
-      setGroupedData(grouped);
-      setSliderKey((prev) => prev + 1); 
-    }
-  }, [menuData]);
+  const categories = useMemo(() => {
+    const available = new Set(menu.map((item) => item.category));
+    return [
+      "All",
+      ...categoryOrder.filter((category) => available.has(category)),
+      ...Array.from(available).filter(
+        (category) => !categoryOrder.includes(category)
+      ),
+    ];
+  }, [menu]);
 
-  const sliderSettings = {
-    dots: true,
-    infinite: true,
-    speed: 500,
-    slidesToShow: 3,
-    slidesToScroll: 1,
-    initialSlide: 0,
-    responsive: [
-      {
-        breakpoint: 1024,
-        settings: {
-          slidesToShow: 2,
-          slidesToScroll: 1,
-          infinite: true,
-          dots: true,
-        },
-      },
-      {
-        breakpoint: 600,
-        settings: {
-          slidesToShow: 1,
-          slidesToScroll: 1,
-          initialSlide: 1,
-        },
-      },
-    ],
+  const filteredMenu = useMemo(() => {
+    const query = deferredSearch.trim().toLowerCase();
+
+    return menu.filter((item) => {
+      const matchesCategory =
+        selectedCategory === "All" || item.category === selectedCategory;
+      const matchesSearch =
+        !query ||
+        item.name.toLowerCase().includes(query) ||
+        item.description.toLowerCase().includes(query);
+      return matchesCategory && matchesSearch;
+    });
+  }, [deferredSearch, menu, selectedCategory]);
+
+  const clearFilters = () => {
+    setSelectedCategory("All");
+    setSearch("");
   };
 
-  if (isLoading) return <Typography>Loading...</Typography>;
-  if (error) return <Typography>Error: {error.message}</Typography>;
-
   return (
-    <Box
-      id="Menu"
-      sx={{ backgroundColor: "#fff", minHeight: "100vh", paddingTop: 4, paddingBottom: 6 }}
-    >
-      <Container maxWidth="lg">
-        <Typography className="first-title" variant="h6">
-          Menu
+    <Box component="section" className="page menu-page">
+      <Box className="page-header">
+        <Typography className="section-kicker">The menu</Typography>
+        <Typography component="h1" className="section-title">
+          Find your next favourite.
         </Typography>
-        <Typography className="second-title" variant="h4">
-          Discover Our Flavorful Symphony!
+        <Typography className="section-lead">
+          Browse the full kitchen menu, filter by course, or search for a dish
+          by name. Add favourites to your order and they will be waiting when
+          you book a table.
         </Typography>
+      </Box>
 
-        {Object.keys(groupedData).map((category) => (
-          <Box key={category} sx={{ marginBottom: 6 }}>
-            <Typography
-              component="div"
-              variant="h5"
-              sx={{ padding: 2, fontWeight: "bold" }}
-            >
-              {category}
-            </Typography>
-
-            {groupedData[category].length > 0 ? (
-              <Slider {...sliderSettings} key={`${category}-${sliderKey}`}>
-                {groupedData[category].map((menuItem, index) => (
-                  <Box key={index} sx={{ padding: "0 10px" }}>
-                    <MenuItem item={menuItem} />
-                  </Box>
-                ))}
-              </Slider>
-            ) : (
-              <Typography
-                component="p"
-                sx={{ textAlign: "center", color: "#888" }}
+      {!isError && (
+        <Box className="menu-toolbar" aria-label="Menu filters">
+          <TextField
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Search dishes or ingredients"
+            size="small"
+            className="menu-search"
+            inputProps={{ "aria-label": "Search the menu" }}
+            InputProps={{
+              startAdornment: (
+                <InputAdornment position="start">
+                  <SearchRounded />
+                </InputAdornment>
+              ),
+            }}
+          />
+          <Box className="category-filter" role="group" aria-label="Menu categories">
+            {categories.map((category) => (
+              <Button
+                key={category}
+                size="small"
+                variant={selectedCategory === category ? "contained" : "outlined"}
+                color={selectedCategory === category ? "primary" : "inherit"}
+                onClick={() => setSelectedCategory(category)}
+                aria-pressed={selectedCategory === category}
               >
-                No items in this section
-              </Typography>
-            )}
+                {category}
+              </Button>
+            ))}
           </Box>
-        ))}
-      </Container>
+        </Box>
+      )}
+
+      {isLoading && (
+        <Box className="menu-page-grid" aria-label="Loading menu">
+          {Array.from({ length: 6 }).map((_, index) => (
+            <Skeleton
+              key={index}
+              variant="rounded"
+              height={420}
+              sx={{ borderRadius: 4 }}
+            />
+          ))}
+        </Box>
+      )}
+
+      {isError && (
+        <Box className="surface empty-state">
+          <RestaurantMenuRounded />
+          <h3>We could not load the menu</h3>
+          <p>Check your connection and try again in a moment.</p>
+          <Button variant="contained" onClick={refetch}>
+            Try again
+          </Button>
+        </Box>
+      )}
+
+      {!isLoading && !isError && (
+        <>
+          <Typography className="menu-result-count" aria-live="polite">
+            {filteredMenu.length}{" "}
+            {filteredMenu.length === 1 ? "dish" : "dishes"}
+            {selectedCategory !== "All" ? ` in ${selectedCategory}` : ""}
+          </Typography>
+
+          {filteredMenu.length ? (
+            <Box className="menu-page-grid">
+              {filteredMenu.map((item) => (
+                <MenuItem key={item._id} item={item} />
+              ))}
+            </Box>
+          ) : (
+            <Box className="surface empty-state">
+              <RestaurantMenuRounded />
+              <h3>No dishes match those filters</h3>
+              <p>
+                Try a different category or clear your search to see the full
+                menu.
+              </p>
+              <Button variant="outlined" onClick={clearFilters}>
+                Clear filters
+              </Button>
+            </Box>
+          )}
+        </>
+      )}
     </Box>
   );
 };

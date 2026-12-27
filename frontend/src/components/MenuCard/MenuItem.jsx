@@ -1,105 +1,77 @@
-import { Button, Card, Rating, Typography } from "@mui/material";
 import { useDispatch, useSelector } from "react-redux";
-import React from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+import { Box, Button, Card, Chip, Typography } from "@mui/material";
+import { AddShoppingBagRounded } from "../Icons";
+import { toast } from "react-toastify";
 import { addToCart } from "../../Slice/cartSlice";
-import Swal from "sweetalert2";
+import { formatCurrency } from "../../utils/formatFunction";
+import { getImageSrcSet, getOptimizedImageUrl } from "../../utils/image";
+import "./menucard.css";
 
 const MenuItem = ({ item }) => {
   const dispatch = useDispatch();
+  const navigate = useNavigate();
+  const location = useLocation();
   const { userInfo } = useSelector((state) => state.auth);
+  const { cartItems } = useSelector((state) => state.cart);
+
+  const cartItem = cartItems.find((entry) => entry._id === item._id);
 
   const addToCartHandler = () => {
-    if (userInfo) {
-      dispatch(addToCart(item));
-    } else {
-      Swal.fire({
-        title: "Please login to add to cart",
-        icon: "warning",
-        showCancelButton: true,
-        confirmButtonColor: "#3085d6",
-        cancelButtonColor: "#d33",
-        confirmButtonText: "Login",
-      }).then((result) => {
-        if (result.isConfirmed) {
-          window.location.href = "/login";
-        }
-      });
+    if (!userInfo) {
+      toast.info("Sign in to start your order");
+      const redirect = encodeURIComponent(`${location.pathname}${location.search}`);
+      navigate(`/login?redirect=${redirect}`);
+      return;
     }
+
+    dispatch(addToCart(item));
+    toast.success(`${item.name} added to your order`);
   };
 
   return (
-    <Card
-      variant="outlined"
-      sx={{
-        borderRadius: "15px",
-        width: "280px",
-        display: "flex",
-        flexDirection: "column",
-        justifyContent: "space-between",
-        padding: "16px",
-        overflow: "hidden",
-        height: "450px",
-        textAlign: "center",
-      }}
-      className="MenuSingleCard"
-    >
-      <img
-        src={item.picture}
-        alt={item.name}
-        loading="lazy"
-        style={{
-          width: "100%",
-          height: "auto",
-          borderRadius: "8px",
-          objectFit: "contain", 
-        }}
-      />
-      <Typography
-        component="div"
-        variant="h6"
-        sx={{ mt: 2, fontWeight: "bold" }}
-      >
-        {item.name}
-      </Typography>
-      <Rating
-        value={4.5}
-        precision={0.5}
-        size="small"
-        sx={{
-          mt: 1,
-          display: "flex",
-          justifyContent: "center",
-          width: "100%",
-        }}
-      />
-      <Typography component="p" sx={{ mt: 1, color: "gray" }}>
-        {item.description}
-      </Typography>
-      <Typography
-        className="card-price"
-        variant="h6"
-        component="div"
-        sx={{ mt: 2, fontWeight: "bold" }}
-      >
-        $ {item.price}
-      </Typography>
-      <Button
-        variant="contained"
-        sx={{
-          mt: 2,
-          width: "80%", 
-          mx: "auto", 
-          borderRadius: "8px",
-          padding: "10px 0", 
-          "&:hover": {
-            backgroundColor: "#f50057", 
-            boxShadow: "0px 4px 10px rgba(0, 0, 0, 0.2)", 
-          },
-        }}
-        onClick={addToCartHandler}
-      >
-        Add to Cart
-      </Button>
+    <Card component="article" className="menu-item-card">
+      <Box className="menu-item-media">
+        <img
+          src={getOptimizedImageUrl(item.picture, 720)}
+          srcSet={getImageSrcSet(item.picture)}
+          sizes="(max-width: 600px) 100vw, (max-width: 1000px) 50vw, 360px"
+          alt={item.name}
+          loading="lazy"
+          decoding="async"
+        />
+        {item.category && (
+          <Chip
+            label={item.category}
+            size="small"
+            className="menu-item-category"
+          />
+        )}
+      </Box>
+
+      <Box className="menu-item-body">
+        <Box className="menu-item-heading">
+          <Typography component="h3" className="menu-item-title">
+            {item.name}
+          </Typography>
+          <Typography component="p" className="menu-item-price">
+            {formatCurrency(item.price)}
+          </Typography>
+        </Box>
+        <Typography component="p" className="menu-item-description">
+          {item.description}
+        </Typography>
+        <Button
+          variant="contained"
+          fullWidth
+          startIcon={<AddShoppingBagRounded />}
+          onClick={addToCartHandler}
+          aria-label={`Add ${item.name} to cart`}
+          sx={{ mt: "auto" }}
+        >
+          {cartItem ? `Add another · ${cartItem.quantity} in cart` : "Add to cart"}
+        </Button>
+      </Box>
     </Card>
   );
 };

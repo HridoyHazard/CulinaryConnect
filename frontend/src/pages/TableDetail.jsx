@@ -1,176 +1,169 @@
+import { useDispatch, useSelector } from "react-redux";
+import { Link as RouterLink, useNavigate, useParams } from "react-router-dom";
 import {
   Box,
   Button,
-  Card,
-  Container,
-  Grid,
+  Chip,
+  Divider,
+  Skeleton,
+  Stack,
   Typography,
-  useMediaQuery,
-  useTheme,
 } from "@mui/material";
-import React from "react";
-import { useParams, Link, useNavigate } from "react-router-dom";
-import Loader from "../components/Loading/Loading";
+import {
+  ArrowBackRounded,
+  ArrowForwardRounded,
+  EventSeatOutlined,
+  PeopleAltOutlined,
+  TableRestaurantOutlined,
+} from "../components/Icons";
+import { setSelectedTable } from "../Slice/cartSlice";
 import { useGetTableDetailsQuery } from "../Slice/tableSlice";
-import { styled } from "@mui/system";
-
-const DetailContainer = styled(Container)({
-  padding: "2rem 1rem",
-  minHeight: "100vh",
-});
-
-const ImageContainer = styled("div")({
-  borderRadius: "16px",
-  overflow: "hidden",
-  boxShadow: "0 4px 20px rgba(0,0,0,0.1)",
-  height: "100%",
-  "& img": {
-    width: "100%",
-    height: "100%",
-    objectFit: "cover",
-  },
-});
-
-const InfoCard = styled(Card)({
-  padding: "2rem",
-  borderRadius: "16px",
-  boxShadow: "0 4px 20px rgba(0,0,0,0.1)",
-  "& .MuiTypography-h4": {
-    marginBottom: "1.5rem",
-    fontWeight: 600,
-    color: "#2d3436",
-  },
-});
-
-const DetailItem = styled("div")({
-  display: "flex",
-  justifyContent: "space-between",
-  alignItems: "center",
-  padding: "1rem 0",
-  borderBottom: "1px solid #eee",
-  "&:last-child": {
-    borderBottom: "none",
-  },
-});
+import { getImageSrcSet, getOptimizedImageUrl } from "../utils/image";
+import "./tablePage.css";
 
 const TableDetail = () => {
   const { id } = useParams();
-  const { data: table, error, isLoading } = useGetTableDetailsQuery(id);
-  const theme = useTheme();
+  const dispatch = useDispatch();
   const navigate = useNavigate();
-  const isMobile = useMediaQuery(theme.breakpoints.down("md"));
+  const { userInfo } = useSelector((state) => state.auth);
+  const { data: table, isLoading, isError, error, refetch } =
+    useGetTableDetailsQuery(id);
 
-  console.log(table);
-
-  if (isLoading) return <Loader />;
-
-  if (error || !table)
+  if (isLoading) {
     return (
-      <DetailContainer>
-        <Typography variant="h5" align="center" color="error">
-          {error?.data?.message || "Table not found"}
-        </Typography>
-      </DetailContainer>
+      <Box component="section" className="page table-detail-page">
+        <Skeleton variant="rounded" height={460} sx={{ borderRadius: 5 }} />
+      </Box>
     );
+  }
 
-    const handleClick = () => {
-      navigate(`/login?redirect=/information`);
+  if (isError || !table) {
+    return (
+      <Box component="section" className="page">
+        <Box className="surface empty-state">
+          <TableRestaurantOutlined />
+          <h3>Table not found</h3>
+          <p>
+            {error?.data?.message ||
+              "This table may have been removed or the link is incorrect."}
+          </p>
+          <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} justifyContent="center">
+            <Button variant="contained" onClick={refetch}>
+              Try again
+            </Button>
+            <Button component={RouterLink} to="/tables" variant="outlined">
+              View all tables
+            </Button>
+          </Stack>
+        </Box>
+      </Box>
+    );
+  }
+
+  const available = table.status === "Available";
+
+  const handleReserve = () => {
+    if (!available) return;
+    dispatch(setSelectedTable(table));
+    if (userInfo) {
+      navigate("/information");
+    } else {
+      navigate(`/login?redirect=${encodeURIComponent("/information")}`);
     }
+  };
 
   return (
-    <DetailContainer maxWidth="lg">
-      <Typography
-        className="first-title"
-        variant="h6"
-        sx={{
-          mb: 6,
-        }}
+    <Box component="section" className="page table-detail-page">
+      <Button
+        component={RouterLink}
+        to="/tables"
+        color="inherit"
+        startIcon={<ArrowBackRounded />}
+        sx={{ mb: 3, px: 0 }}
       >
-        Table Details
-      </Typography>
+        All tables
+      </Button>
 
-      <Grid container spacing={4}>
-        <Grid item xs={12} md={6}>
-          <ImageContainer>
-            <img
-              src={table.picture || "/placeholder-table.jpg"}
-              alt={`Table ${table.table_no}`}
-              loading="lazy"
-            />
-          </ImageContainer>
-        </Grid>
+      <Box className="table-detail-grid">
+        <Box className="table-detail-image">
+          <img
+            src={getOptimizedImageUrl(table.picture, 1200)}
+            srcSet={getImageSrcSet(table.picture, [640, 960, 1280])}
+            sizes="(max-width: 900px) 100vw, 55vw"
+            alt={`Dining table ${table.table_no}`}
+            decoding="async"
+          />
+        </Box>
 
-        <Grid item xs={12} md={6}>
-          <InfoCard>
-            <Typography variant="h4" component="h2">
+        <Box className="surface table-detail-info">
+          <Typography className="section-kicker">Table details</Typography>
+          <Box className="table-detail-heading">
+            <Typography component="h1" className="section-title">
               Table {table.table_no}
             </Typography>
+            <Chip
+              label={table.status}
+              color={available ? "success" : "default"}
+              variant={available ? "filled" : "outlined"}
+            />
+          </Box>
 
-            <Box sx={{ mb: 3 }}>
-              <DetailItem>
-                <Typography variant="body1">Seating Capacity</Typography>
-                <Typography variant="body1" fontWeight="500">
-                  {table.seating_capacity} People
+          <Typography className="section-lead">
+            {available
+              ? "This table is ready to reserve. Choose your date and time next, then add dishes from the menu if you would like them waiting."
+              : "This table is currently reserved. Take a look at the other tables in our dining room for another available spot."}
+          </Typography>
+
+          <Divider sx={{ my: 3 }} />
+
+          <Stack spacing={2.25}>
+            <Box className="table-fact">
+              <Box className="table-fact-icon">
+                <PeopleAltOutlined />
+              </Box>
+              <Box>
+                <Typography variant="caption" color="text.secondary">
+                  Seating capacity
                 </Typography>
-              </DetailItem>
-
-              <DetailItem>
-                <Typography variant="body1">Status</Typography>
-                <Typography
-                  variant="body1"
-                  fontWeight="500"
-                  sx={{
-                    color:
-                      table.status === "Available"
-                        ? theme.palette.success.main
-                        : theme.palette.error.main,
-                  }}
-                >
-                  {table.status}
+                <Typography fontWeight={800}>
+                  Up to {table.seating_capacity} guests
                 </Typography>
-              </DetailItem>
-
-              <DetailItem>
-                {table.status !== "Available" && (
-                  <>
-                    <Typography variant="body1">Reserved By</Typography>
-                    <Typography
-                      variant="body1"
-                      fontWeight="500"
-                      sx={{
-                        color:
-                          table.status === "Available"
-                            ? theme.palette.success.main
-                            : theme.palette.error.main,
-                      }}
-                    >
-                      {table.status === "Available" ? "Not Reserved" : "Others"}
-                    </Typography>
-                  </>
-                )}
-              </DetailItem>
+              </Box>
             </Box>
+            <Box className="table-fact">
+              <Box className="table-fact-icon">
+                <EventSeatOutlined />
+              </Box>
+              <Box>
+                <Typography variant="caption" color="text.secondary">
+                  Availability
+                </Typography>
+                <Typography fontWeight={800}>
+                  {available ? "Available now" : "Currently reserved"}
+                </Typography>
+              </Box>
+            </Box>
+          </Stack>
 
-            {table.status === "Available" && (
-              <Button
-                onClick={handleClick}
-                variant="contained"
-                color="primary"
-                size="large"
-                fullWidth={isMobile}
-                sx={{
-                  py: 1.5,
-                  fontSize: "1.1rem",
-                  borderRadius: "12px",
-                }}
-              >
-                Book This Table
+          <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} sx={{ mt: 4 }}>
+            <Button
+              variant="contained"
+              size="large"
+              disabled={!available}
+              onClick={handleReserve}
+              endIcon={<ArrowForwardRounded />}
+            >
+              {available ? "Reserve this table" : "Currently unavailable"}
+            </Button>
+            {!available && (
+              <Button component={RouterLink} to="/tables" variant="outlined" size="large">
+                See other tables
               </Button>
             )}
-          </InfoCard>
-        </Grid>
-      </Grid>
-    </DetailContainer>
+          </Stack>
+        </Box>
+      </Box>
+    </Box>
   );
 };
 

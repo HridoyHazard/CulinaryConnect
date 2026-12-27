@@ -1,146 +1,164 @@
-import React, { useEffect } from "react";
-import {
-  Box,
-  Button,
-  Card,
-  Container,
-  TextField,
-  Typography,
-} from "@mui/material";
-import { useForm } from "react-hook-form";
-import "./auth.css"; // Assuming the same CSS file as the login page
-import { Link, useNavigate, useLocation } from "react-router-dom";
-import { ArrowForward } from "@mui/icons-material";
-import { toast } from "react-toastify";
-import { useRegisterMutation } from "../Slice/userSlice";
+import { useEffect, useState } from "react";
 import { useSelector } from "react-redux";
+import {
+  Link as RouterLink,
+  useLocation,
+  useNavigate,
+} from "react-router-dom";
+import { Button, IconButton, InputAdornment, TextField, Typography } from "@mui/material";
+import {
+  ArrowForwardRounded,
+  VisibilityOffOutlined,
+  VisibilityOutlined,
+} from "../components/Icons";
+import { useForm } from "react-hook-form";
+import { toast } from "react-toastify";
+import AuthLayout from "./AuthLayout";
+import { useRegisterMutation } from "../Slice/userSlice";
+import { getSafeRedirect } from "../utils/navigation";
 
 const Register = () => {
   const navigate = useNavigate();
-  const [registerMutation, { isLoading }] = useRegisterMutation();
+  const location = useLocation();
   const { userInfo } = useSelector((state) => state.auth);
-  const { search } = useLocation();
-  const sp = new URLSearchParams(search);
-  const redirect = sp.get("redirect") || "/";
-
-  useEffect(() => {
-    if (userInfo) {
-      navigate(redirect);
-    }
-  }, [navigate, redirect, userInfo]);
+  const [registerUser, { isLoading }] = useRegisterMutation();
+  const [showPassword, setShowPassword] = useState(false);
+  const redirect = getSafeRedirect(location.search);
 
   const {
     register,
     handleSubmit,
-    watch,
+    getValues,
     formState: { errors },
-  } = useForm();
+  } = useForm({
+    defaultValues: { name: "", email: "", password: "", confirmPassword: "" },
+  });
+
+  useEffect(() => {
+    if (userInfo) navigate(redirect, { replace: true });
+  }, [navigate, redirect, userInfo]);
 
   const submitHandler = async (data) => {
     try {
-      await registerMutation({
+      await registerUser({
         name: data.name,
         email: data.email,
         password: data.password,
       }).unwrap();
-      toast.success("Registration successful. Please login.");
-      navigate("/login");
-    } catch (err) {
-      if (err.data?.message) {
-        toast.error(err.data.message);
-      } else {
-        toast.error("Registration failed. Please try again.");
-      }
+      toast.success("Account created. Sign in to continue.");
+      const loginPath =
+        redirect === "/"
+          ? "/login"
+          : `/login?redirect=${encodeURIComponent(redirect)}`;
+      navigate(loginPath, { replace: true, state: { email: data.email } });
+    } catch (error) {
+      toast.error(
+        error?.data?.message || "Unable to create your account. Please try again."
+      );
     }
   };
 
+  const loginLink =
+    redirect === "/"
+      ? "/login"
+      : `/login?redirect=${encodeURIComponent(redirect)}`;
+
   return (
-    <Container className="Auth">
-      <Typography className="first-title" variant="h6">
-        Register
-      </Typography>
-      <Typography className="second-title" variant="h4">
-        Join Our Flavorful Community!
-      </Typography>
-      <Box
-        sx={{
-          display: "flex",
-          justifyContent: "center",
-          alignItems: "center",
-          height: 550,
-        }}
+    <AuthLayout
+      eyebrow="Join the table"
+      title="Create your account."
+      description="Save your favourite dishes, reserve a table in seconds, and manage every booking in one place."
+    >
+      <form
+        className="auth-form"
+        onSubmit={handleSubmit(submitHandler)}
+        noValidate
       >
-        <form onSubmit={handleSubmit(submitHandler)}>
-          <Card className="card" variant="outlined">
-            {/* Name Field */}
-            <TextField
-              {...register("name", { required: "Name is required" })}
-              error={!!errors.name}
-              helperText={errors.name?.message}
-              variant="standard"
-              label="Enter Name"
-              type="text"
-            />
-            {/* Email Field */}
-            <TextField
-              {...register("email", { required: "Email is required" })}
-              error={!!errors.email}
-              helperText={errors.email?.message}
-              variant="standard"
-              label="Enter Email"
-              type="email"
-            />
-            {/* Password Field */}
-            <TextField
-              {...register("password", { required: "Password is required" })}
-              error={!!errors.password}
-              helperText={errors.password?.message}
-              variant="standard"
-              label="Enter Password"
-              type="password"
-            />
-            {/* Confirm Password Field */}
-            <TextField
-              {...register("confirmPassword", {
-                required: "Confirm Password is required",
-                validate: (value) =>
-                  value === watch("password") || "Passwords do not match",
-              })}
-              error={!!errors.confirmPassword}
-              helperText={errors.confirmPassword?.message}
-              variant="standard"
-              label="Confirm Password"
-              type="password"
-            />
-            {/* Buttons */}
-            <Box
-              sx={{
-                width: "100%",
-                display: "flex",
-                justifyContent: "space-around",
-                alignItems: "center",
-                marginTop: 2,
-              }}
-            >
-              <Link to="/">
-                <Button variant="text">Cancel</Button>
-              </Link>
-              <Button
-                variant="contained"
-                type="submit"
-                endIcon={<ArrowForward />}
-              >
-                Register
-              </Button>
-            </Box>
-            {/* Login Link */}
-            <Typography sx={{ textAlign: "center", marginTop: 2 }}>
-              Already have an account? <Link to="/login">Login here</Link>
-            </Typography>
-          </Card>
-        </form>
-      </Box>
-    </Container>
+        <TextField
+          {...register("name", {
+            required: "Name is required",
+            minLength: { value: 2, message: "Name must be at least 2 characters" },
+            maxLength: { value: 80, message: "Name cannot exceed 80 characters" },
+          })}
+          label="Full name"
+          autoComplete="name"
+          fullWidth
+          error={Boolean(errors.name)}
+          helperText={errors.name?.message}
+        />
+        <TextField
+          {...register("email", {
+            required: "Email is required",
+            pattern: {
+              value: /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/,
+              message: "Enter a valid email address",
+            },
+          })}
+          label="Email address"
+          type="email"
+          autoComplete="email"
+          fullWidth
+          error={Boolean(errors.email)}
+          helperText={errors.email?.message}
+        />
+        <TextField
+          {...register("password", {
+            required: "Password is required",
+            minLength: { value: 8, message: "Use at least 8 characters" },
+            maxLength: { value: 72, message: "Password cannot exceed 72 characters" },
+          })}
+          label="Password"
+          type={showPassword ? "text" : "password"}
+          autoComplete="new-password"
+          fullWidth
+          error={Boolean(errors.password)}
+          helperText={errors.password?.message || "At least 8 characters"}
+          InputProps={{
+            endAdornment: (
+              <InputAdornment position="end">
+                <IconButton
+                  onClick={() => setShowPassword((visible) => !visible)}
+                  edge="end"
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                >
+                  {showPassword ? (
+                    <VisibilityOffOutlined />
+                  ) : (
+                    <VisibilityOutlined />
+                  )}
+                </IconButton>
+              </InputAdornment>
+            ),
+          }}
+        />
+        <TextField
+          {...register("confirmPassword", {
+            required: "Please confirm your password",
+            validate: (value) =>
+              value === getValues("password") || "Passwords do not match",
+          })}
+          label="Confirm password"
+          type={showPassword ? "text" : "password"}
+          autoComplete="new-password"
+          fullWidth
+          error={Boolean(errors.confirmPassword)}
+          helperText={errors.confirmPassword?.message}
+        />
+        <Button
+          type="submit"
+          variant="contained"
+          size="large"
+          fullWidth
+          disabled={isLoading}
+          endIcon={<ArrowForwardRounded />}
+        >
+          {isLoading ? "Creating account…" : "Create account"}
+        </Button>
+      </form>
+      <Typography className="auth-switch">
+        Already have an account? <RouterLink to={loginLink}>Sign in</RouterLink>
+      </Typography>
+    </AuthLayout>
   );
 };
 

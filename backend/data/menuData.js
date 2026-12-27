@@ -1,5 +1,5 @@
 const menuData = [
-  // Desserts
+  // Entrees & salads
   {
     name: "Tuna Poke Bowl",
     description:
@@ -7,7 +7,7 @@ const menuData = [
     price: 12.99,
     picture:
       "https://res.cloudinary.com/dfyewpdn8/image/upload/v1742021720/Culinary/dinner/iljpkdabxjz3kbmzxpz6.png",
-    category: "Desserts",
+    category: "Entrees",
     quantity: 1,
   },
   {
@@ -17,7 +17,7 @@ const menuData = [
     price: 12.99,
     picture:
       "https://res.cloudinary.com/dfyewpdn8/image/upload/v1742021721/Culinary/dinner/r229k53rrkf6rcjxixkx.png",
-    category: "Desserts",
+    category: "Salads",
     quantity: 1,
   },
   {
@@ -27,7 +27,7 @@ const menuData = [
     price: 10.99,
     picture:
       "https://res.cloudinary.com/dfyewpdn8/image/upload/v1742021721/Culinary/dinner/tpiium1yz6zdt6wl63df.png",
-    category: "Desserts",
+    category: "Salads",
     quantity: 1,
   },
   {
@@ -37,7 +37,7 @@ const menuData = [
     price: 8.99,
     picture:
       "https://res.cloudinary.com/dfyewpdn8/image/upload/v1742021721/Culinary/dinner/oye5i6softrzrq9vhasj.png",
-    category: "Desserts",
+    category: "Appetizers",
     quantity: 1,
   },
 
@@ -93,7 +93,7 @@ const menuData = [
     quantity: 1,
   },
 
-  // Appetizers
+  // Breakfast
   {
     name: "Hearty Morning Plate",
     description:
@@ -101,16 +101,17 @@ const menuData = [
     price: 12.99,
     picture:
       "https://res.cloudinary.com/dfyewpdn8/image/upload/v1742021699/Culinary/breakfast/jraxvde3e2mptptg6o91.png",
-    category: "Appetizers",
+    category: "Breakfast",
     quantity: 1,
   },
   {
     name: "Ham & Eggs Combo",
-    description: "Tender grilled chicken breast marinated in herbs and spices.",
+    description:
+      "Warm ham and eggs served with toasted sourdough and a bright herb garnish.",
     price: 15.49,
     picture:
       "https://res.cloudinary.com/dfyewpdn8/image/upload/v1742021698/Culinary/breakfast/khr6osyg7txxhrffeywf.png",
-    category: "Appetizers",
+    category: "Breakfast",
     quantity: 1,
   },
   {
@@ -120,7 +121,7 @@ const menuData = [
     price: 6.99,
     picture:
       "https://res.cloudinary.com/dfyewpdn8/image/upload/v1742021699/Culinary/breakfast/f2bd4fgspjtaf8revs7y.png",
-    category: "Appetizers",
+    category: "Breakfast",
     quantity: 1,
   },
   {
@@ -130,7 +131,7 @@ const menuData = [
     price: 9,
     picture:
       "https://res.cloudinary.com/dfyewpdn8/image/upload/v1742021699/Culinary/breakfast/csmvyu35s9ojmkiu9ryf.png",
-    category: "Appetizers",
+    category: "Breakfast",
     quantity: 1,
   },
   {
@@ -144,7 +145,7 @@ const menuData = [
     quantity: 1,
   },
 
-  // Beverages (with fixed typo)
+  // Beverages
   {
     name: "Iced Orange Tea",
     description: "Refreshing iced tea made with fresh orange juice",

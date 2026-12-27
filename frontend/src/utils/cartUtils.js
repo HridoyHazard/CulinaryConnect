@@ -1,23 +1,24 @@
-const addDec = (num) => {
-    return (Math.round(num * 100) / 100).toFixed(2);
-  };
-  
-  export const updateCart = (state) => {
-    state.itemsPrice = addDec(
-        state.cartItems.reduce((acc, item) => {
-          const price = Number(item.price);  // Ensure price is a number
-          const qty = Number(item.qty) || 1; // Default to 1 if qty is invalid
-          if (isNaN(price) || isNaN(qty)) {
-            return acc; // Skip this item if price or qty is invalid
-          }
-          return acc + price * qty;
-        }, 0)
-      );
+import { roundCurrency } from "./pricing";
 
-      state.totalPrice = (Number(state.itemsPrice) || 0).toFixed(2);
-  
+export const calculateItemsPrice = (cartItems = []) =>
+  roundCurrency(
+    cartItems.reduce((sum, item) => {
+      const price = Number(item.price);
+      const quantity = Number(item.quantity) || 0;
+      if (!Number.isFinite(price) || quantity <= 0) return sum;
+      return sum + price * quantity;
+    }, 0)
+  );
+
+export const updateCart = (state) => {
+  state.itemsPrice = calculateItemsPrice(state.cartItems).toFixed(2);
+  state.totalPrice = state.itemsPrice;
+
+  try {
     localStorage.setItem("cart", JSON.stringify(state));
-    
-    return state;
-  };
-  
+  } catch {
+    // Storage can be unavailable in private browsing; the cart still works in memory.
+  }
+
+  return state;
+};

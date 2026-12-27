@@ -1,30 +1,32 @@
-import express from "express";
-import dotenv from "dotenv";
-import cors from "cors";
-import cookieParser from "cookie-parser";
+import "./config/env.js";
+import mongoose from "mongoose";
+import app from "./app.js";
 import connectDB from "./config/db.js";
-import userRoutes from "./routes/userRoutes.js";
-import tableRoutes from "./routes/tableRoutes.js";
-import reservationRoutes from "./routes/reservationRoutes.js";
-import menuRoutes from "./routes/menuRoutes.js";
+import { validateRuntimeConfig } from "./config/env.js";
 
-const port = process.env.PORT || 5000;
-dotenv.config();
+const port = Number(process.env.PORT) || 5000;
 
-connectDB();
-const app = express();
+const startServer = async () => {
+  validateRuntimeConfig();
+  await connectDB();
 
-// Middleware
-app.use(cors());
-app.use(express.json()); // Parse JSON request body
-app.use(express.urlencoded({ extended: true })); // Parse URL-encoded data
-app.use(cookieParser()); // Parse cookies
+  const server = app.listen(port, () => {
+    console.log(`Server running on port ${port}`);
+  });
 
-// Routes
-app.use("/api/users", userRoutes);
-app.use("/api/tables", tableRoutes);
-app.use("/api/reservations", reservationRoutes);
-app.use("/api/menus", menuRoutes);
-  
+  const shutdown = (signal) => {
+    console.log(`${signal} received. Shutting down gracefully.`);
+    server.close(async () => {
+      await mongoose.connection.close();
+      process.exit(0);
+    });
+  };
 
-app.listen(port, () => console.log(`Server running on port ${port}`));
+  process.once("SIGTERM", () => shutdown("SIGTERM"));
+  process.once("SIGINT", () => shutdown("SIGINT"));
+};
+
+startServer().catch((error) => {
+  console.error(`Server failed to start: ${error.message}`);
+  process.exit(1);
+});

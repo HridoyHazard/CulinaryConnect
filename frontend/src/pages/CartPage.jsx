@@ -1,194 +1,192 @@
-import React from "react";
+import { useDispatch, useSelector } from "react-redux";
+import { Link as RouterLink } from "react-router-dom";
 import {
   Box,
   Button,
-  Container,
   Divider,
-  Grid,
   IconButton,
-  Paper,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
+  Stack,
   Typography,
 } from "@mui/material";
-import { useDispatch, useSelector } from "react-redux";
-import { Link, useNavigate } from "react-router-dom";
-import { Add, DeleteOutline, Remove } from "@mui/icons-material";
-import { updateQuantity, removeFromCart } from "../Slice/cartSlice.js";
+import {
+  AddRounded,
+  ArrowForwardRounded,
+  DeleteOutlineRounded,
+  RemoveRounded,
+  ShoppingBagOutlined,
+} from "../components/Icons";
+import {
+  removeFromCart,
+  updateQuantity,
+} from "../Slice/cartSlice";
+import { calculateItemsPrice } from "../utils/cartUtils";
+import { formatCurrency } from "../utils/formatFunction";
+import { getOptimizedImageUrl } from "../utils/image";
+import "./cartPage.css";
 
 const CartPage = () => {
   const dispatch = useDispatch();
-  const navigate = useNavigate();
   const { cartItems } = useSelector((state) => state.cart);
+  const itemCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
+  const subtotal = calculateItemsPrice(cartItems);
 
-  const handleIncrement = (itemId) => {
-    console.log("Incrementing item", itemId);
-    const item = cartItems.find((item) => item._id === itemId);
-
-    if (item) {
-      dispatch(
-        updateQuantity({
-          id: itemId,
-          quantity: item.quantity + 1,
-        })
-      );
-    }
-  };
-
-  const handleDecrement = (itemId) => {
-    console.log("Decrementing item", itemId);
-    const item = cartItems.find((item) => item._id === itemId);
-    if (item && item.quantity > 1) {
-      dispatch(
-        updateQuantity({
-          id: itemId,
-          quantity: item.quantity - 1,
-        })
-      );
-    }
-  };
-
-  const handleRemoveItem = (itemId) => {
-    dispatch(removeFromCart(itemId));
-  };
-
-  const calculateTotal = () => {
-    return cartItems
-      .reduce((acc, item) => acc + item.price * item.quantity, 0)
-      .toFixed(2);
-  };
-
-  const handleClick = () => {
-    navigate("/information");
+  const changeQuantity = (item, nextQuantity) => {
+    dispatch(updateQuantity({ id: item._id, quantity: nextQuantity }));
   };
 
   return (
-    <Container maxWidth="lg" sx={{ mt: 4, mb: 4, minHeight: "100vh" }}>
-      <Typography variant="h4" gutterBottom sx={{ fontWeight: 600 }}>
-        Your Cart
-      </Typography>
+    <Box component="section" className="page cart-page">
+      <Box className="page-header">
+        <Typography className="section-kicker">Your order</Typography>
+        <Typography component="h1" className="section-title">
+          Your order, ready when you are.
+        </Typography>
+        <Typography className="section-lead">
+          Adjust quantities before choosing your table. We will confirm the
+          final total, including the table fee and tax, at checkout.
+        </Typography>
+      </Box>
 
       {cartItems.length === 0 ? (
-        <Box textAlign="center" sx={{ mt: 8 }}>
-          <Typography variant="h6" gutterBottom>
-            Your cart is empty
-          </Typography>
+        <Box className="surface empty-state">
+          <ShoppingBagOutlined />
+          <h3>Your order is empty</h3>
+          <p>
+            Start with something from the kitchen, then add it to your table
+            booking.
+          </p>
           <Button
-            component={Link}
+            component={RouterLink}
             to="/menu"
             variant="contained"
-            color="primary"
-            sx={{ mt: 2 }}
+            startIcon={<ArrowForwardRounded />}
           >
-            ADD ITEM
+            Browse the menu
           </Button>
         </Box>
       ) : (
-        <Grid container spacing={3}>
-          <Grid item xs={12} md={8}>
-            <TableContainer component={Paper}>
-              <Table>
-                <TableHead>
-                  <TableRow>
-                    <TableCell>Item</TableCell>
-                    <TableCell align="right">Price</TableCell>
-                    <TableCell align="center">Quantity</TableCell>
-                    <TableCell align="right">Total</TableCell>
-                    <TableCell align="right">Action</TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {cartItems.map((item) => (
-                    <TableRow key={item._id}>
-                      <TableCell>
-                        <Box display="flex" alignItems="center">
-                          <img
-                            src={item.picture}
-                            alt={item.name}
-                            style={{
-                              width: 60,
-                              height: 60,
-                              objectFit: "cover",
-                              borderRadius: 8,
-                              marginRight: 16,
-                            }}
-                          />
-                          <Typography variant="body1">{item.name}</Typography>
-                        </Box>
-                      </TableCell>
-                      <TableCell align="right">
-                        ${item.price.toFixed(2)}
-                      </TableCell>
-                      <TableCell align="center">
-                        <Box
-                          display="flex"
-                          alignItems="center"
-                          justifyContent="center"
-                        >
-                          <IconButton
-                            onClick={() =>
-                              handleDecrement(item._id, item.quantity - 1)
-                            }
-                          >
-                            <Remove fontSize="small" />
-                          </IconButton>
-                          <Typography variant="body1" sx={{ mx: 1 }}>
-                            {item.quantity}
-                          </Typography>
-                          <IconButton onClick={() => handleIncrement(item._id)}>
-                            <Add fontSize="small" />
-                          </IconButton>
-                        </Box>
-                      </TableCell>
-                      <TableCell align="right">
-                        ${(item.price * item.quantity).toFixed(2)}
-                      </TableCell>
-                      <TableCell align="right">
-                        <IconButton onClick={() => handleRemoveItem(item._id)}>
-                          <DeleteOutline color="error" />
-                        </IconButton>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </TableContainer>
-          </Grid>
-
-          {/* Checkout Summary */}
-          <Grid item xs={12} md={4}>
-            <Paper sx={{ p: 3 }}>
-              <Typography variant="h6" gutterBottom>
-                Order Summary
-              </Typography>
-              <Box display="flex" justifyContent="space-between" mb={2}>
-                <Typography variant="body1">Subtotal:</Typography>
-                <Typography variant="body1">${calculateTotal()}</Typography>
-              </Box>
-
-              <Divider sx={{ my: 2 }} />
-              <Box display="flex" justifyContent="space-between" mb={3}>
-                <Typography variant="h6">Total:</Typography>
-                <Typography variant="h6">${calculateTotal()}</Typography>
-              </Box>
-              <Button
-                fullWidth
-                variant="contained"
-                color="primary"
-                size="large"
-                onClick={handleClick}
+        <Box className="cart-layout">
+          <Box className="surface cart-list">
+            {cartItems.map((item, index) => (
+              <Box
+                component="article"
+                key={item._id}
+                className="cart-item"
+                sx={{
+                  borderBottom:
+                    index === cartItems.length - 1 ? "none" : "1px solid",
+                }}
               >
-                Proceed to Reservation
-              </Button>
-            </Paper>
-          </Grid>
-        </Grid>
+                <Box
+                  component="img"
+                  src={getOptimizedImageUrl(item.picture, 320)}
+                  alt={item.name}
+                  loading="lazy"
+                  decoding="async"
+                  className="cart-item-image"
+                />
+                <Box className="cart-item-info">
+                  <Typography className="cart-item-category">
+                    {item.category || "Menu item"}
+                  </Typography>
+                  <Typography component="h2" className="cart-item-title">
+                    {item.name}
+                  </Typography>
+                  <Typography className="cart-item-unit-price">
+                    {formatCurrency(item.price)} each
+                  </Typography>
+                </Box>
+
+                <Stack
+                  direction="row"
+                  alignItems="center"
+                  className="quantity-control"
+                  aria-label={`Quantity for ${item.name}`}
+                >
+                  <IconButton
+                    size="small"
+                    onClick={() => changeQuantity(item, item.quantity - 1)}
+                    disabled={item.quantity <= 1}
+                    aria-label={`Decrease ${item.name} quantity`}
+                  >
+                    <RemoveRounded fontSize="small" />
+                  </IconButton>
+                  <Typography aria-live="polite" fontWeight={800} minWidth={22} textAlign="center">
+                    {item.quantity}
+                  </Typography>
+                  <IconButton
+                    size="small"
+                    onClick={() => changeQuantity(item, item.quantity + 1)}
+                    disabled={item.quantity >= 20}
+                    aria-label={`Increase ${item.name} quantity`}
+                  >
+                    <AddRounded fontSize="small" />
+                  </IconButton>
+                </Stack>
+
+                <Typography className="cart-item-total">
+                  {formatCurrency(item.price * item.quantity)}
+                </Typography>
+
+                <IconButton
+                  color="error"
+                  onClick={() => dispatch(removeFromCart(item._id))}
+                  aria-label={`Remove ${item.name} from cart`}
+                  className="cart-remove"
+                >
+                  <DeleteOutlineRounded />
+                </IconButton>
+              </Box>
+            ))}
+          </Box>
+
+          <Box component="aside" className="surface cart-summary">
+            <Typography component="h2" className="cart-summary-title">
+              Order summary
+            </Typography>
+            <Stack spacing={1.4} sx={{ mt: 2.5 }}>
+              <Box className="summary-row">
+                <span>Items ({itemCount})</span>
+                <strong>{formatCurrency(subtotal)}</strong>
+              </Box>
+              <Box className="summary-row">
+                <span>Table reservation</span>
+                <span className="muted">Added at checkout</span>
+              </Box>
+              <Box className="summary-row">
+                <span>Tax</span>
+                <span className="muted">Calculated at checkout</span>
+              </Box>
+            </Stack>
+            <Divider sx={{ my: 2.5 }} />
+            <Box className="summary-row summary-total">
+              <span>Food total</span>
+              <strong>{formatCurrency(subtotal)}</strong>
+            </Box>
+            <Button
+              component={RouterLink}
+              to="/information"
+              variant="contained"
+              size="large"
+              fullWidth
+              endIcon={<ArrowForwardRounded />}
+              sx={{ mt: 3 }}
+            >
+              Choose date & table
+            </Button>
+            <Button
+              component={RouterLink}
+              to="/menu"
+              color="inherit"
+              fullWidth
+              sx={{ mt: 1 }}
+            >
+              Keep browsing
+            </Button>
+          </Box>
+        </Box>
       )}
-    </Container>
+    </Box>
   );
 };
 

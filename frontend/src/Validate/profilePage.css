@@ -1,0 +1,110 @@
+.profile-layout {
+  display: grid;
+  grid-template-columns: minmax(240px, 0.68fr) minmax(0, 1.8fr);
+  gap: 26px;
+  align-items: stretch;
+}
+
+.profile-summary {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  padding: 34px 26px;
+  text-align: center;
+}
+
+.profile-avatar {
+  width: 92px !important;
+  height: 92px !important;
+  margin-bottom: 16px;
+  background: var(--cc-forest) !important;
+  color: #fffdf8 !important;
+  font-family: "Fraunces", Georgia, serif !important;
+  font-size: 2.3rem !important;
+  font-weight: 650 !important;
+}
+
+.profile-name {
+  margin-bottom: 10px !important;
+  font-family: "Fraunces", Georgia, serif !important;
+  font-size: 1.55rem !important;
+  font-weight: 650 !important;
+}
+
+.profile-fact {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--cc-ink-soft);
+  font-size: 0.82rem;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.profile-fact svg {
+  flex-shrink: 0;
+  color: var(--cc-saffron);
+}
+
+.profile-form-card {
+  padding: clamp(24px, 4vw, 36px);
+}
+
+.profile-card-title {
+  font-family: "Fraunces", Georgia, serif !important;
+  font-size: 1.55rem !important;
+  font-weight: 650 !important;
+}
+
+.profile-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.profile-bookings {
+  margin-top: 64px;
+}
+
+.profile-bookings-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 22px;
+  margin-bottom: 26px;
+}
+
+.profile-bookings-title {
+  font-size: clamp(1.8rem, 3.5vw, 2.5rem) !important;
+}
+
+.profile-reservations-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+}
+
+@media (max-width: 1000px) {
+  .profile-reservations-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .profile-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .profile-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .profile-bookings-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .profile-reservations-grid {
+    grid-template-columns: 1fr;
+  }
+}

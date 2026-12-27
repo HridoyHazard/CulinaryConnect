@@ -1,5 +1,4 @@
-import { create } from "@mui/material/styles/createTransitions";
-import { BASE_URL, TABLES_URL } from "../constants";
+import { TABLES_URL } from "../constants";
 import { apiSlice } from "./apiSlice";
 
 export const tableSlice = apiSlice.injectEndpoints({
@@ -7,14 +6,11 @@ export const tableSlice = apiSlice.injectEndpoints({
     getTables: builder.query({
       query: () => TABLES_URL,
       providesTags: ["Table"],
-      keepUnusedDataFor: 5,
     }),
     getTableDetails: builder.query({
       query: (id) => `${TABLES_URL}/${id}`,
       providesTags: ["Table"],
-      keepUnusedDataFor: 5,
     }),
-    
     updateTable: builder.mutation({
       query: (tableData) => ({
         url: `${TABLES_URL}/${tableData._id}`,
@@ -28,7 +24,7 @@ export const tableSlice = apiSlice.injectEndpoints({
         url: `${TABLES_URL}/${id}`,
         method: "DELETE",
       }),
-      invalidatesTags: ["Table"],
+      invalidatesTags: ["Table", "Reservation"],
     }),
     createTable: builder.mutation({
       query: (tableData) => ({
@@ -41,4 +37,10 @@ export const tableSlice = apiSlice.injectEndpoints({
   }),
 });
 
-export const { useGetTablesQuery, useGetTableDetailsQuery, useUpdateTableMutation, useDeleteTableMutation, useCreateTableMutation } = tableSlice;
+export const {
+  useGetTablesQuery,
+  useGetTableDetailsQuery,
+  useUpdateTableMutation,
+  useDeleteTableMutation,
+  useCreateTableMutation,
+} = tableSlice;

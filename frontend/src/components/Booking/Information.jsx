@@ -1,279 +1,242 @@
-import React, { useState } from "react";
-import {
-  Button,
-  TextField,
-  Grid,
-  Typography,
-  Paper,
-  FormControl,
-  FormLabel,
-  Box,
-  Stack,
-} from "@mui/material";
-import { DatePicker, TimePicker } from "@mui/x-date-pickers";
-import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
-import { AdapterDateFns } from "@mui/x-date-pickers/AdapterDateFns";
-import { bookingInformation } from "../../Slice/cartSlice";
+import { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { useNavigate } from "react-router-dom";
+import { Link as RouterLink, useNavigate } from "react-router-dom";
+import {
+  Box,
+  Button,
+  Stack,
+  TextField,
+  Typography,
+} from "@mui/material";
+import { ArrowBackRounded, ArrowForwardRounded } from "../Icons";
+import { DatePicker, LocalizationProvider, TimePicker } from "@mui/x-date-pickers";
+import { AdapterDateFns } from "@mui/x-date-pickers/AdapterDateFns";
 import { toast } from "react-toastify";
+import BookingSteps from "./BookingSteps";
+import { saveBookingInformation } from "../../Slice/cartSlice";
+import "./booking.css";
+
+const asValidDate = (value) => {
+  if (!value) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
+};
+
+const combineDateAndTime = (date, time) => {
+  if (!date || !time) return null;
+  const combined = new Date(
+    date.getFullYear(),
+    date.getMonth(),
+    date.getDate(),
+    time.getHours(),
+    time.getMinutes(),
+    0,
+    0
+  );
+  return Number.isNaN(combined.getTime()) ? null : combined;
+};
+
+const isSameOrFutureDay = (date) => {
+  if (!date) return false;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const selected = new Date(date);
+  selected.setHours(0, 0, 0, 0);
+  return selected >= today;
+};
 
 const Information = () => {
-  const { bookingInformation: bookingData } = useSelector(
-    (state) => state.cart
-  );
-
-  console.log(bookingData);
-
-  const [name, setName] = useState(bookingData?.name || "");
-  const [email, setEmail] = useState(bookingData?.email || "");
-  const [checkInDate, setCheckInDate] = useState(
-    bookingData?.checkInDate ? new Date(bookingData.checkInDate) : null
-  );
-  const [checkInTime, setCheckInTime] = useState(
-    bookingData?.checkInTime ? new Date(bookingData.checkInTime) : null
-  );
-  const [checkOutTime, setCheckOutTime] = useState(
-    bookingData?.checkOutTime ? new Date(bookingData.checkOutTime) : null
-  );
-
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const { userInfo, bookingInformation: bookingData } = useSelector(
+    (state) => ({
+      userInfo: state.auth.userInfo,
+      bookingInformation: state.cart.bookingInformation,
+    })
+  );
 
-  const handleSubmit = () => {
-    const serializedCheckInDate = checkInDate
-      ? checkInDate.toISOString()
-      : null;
-    const serializedCheckInTime = checkInTime
-      ? checkInTime.toISOString()
-      : null;
-    const serializedCheckOutTime = checkOutTime
-      ? checkOutTime.toISOString()
-      : null;
+  const [name, setName] = useState(bookingData?.name || userInfo?.name || "");
+  const [email, setEmail] = useState(bookingData?.email || userInfo?.email || "");
+  const [checkInDate, setCheckInDate] = useState(
+    asValidDate(bookingData?.checkInDate)
+  );
+  const [checkInTime, setCheckInTime] = useState(
+    asValidDate(bookingData?.checkInTime)
+  );
+  const [checkOutTime, setCheckOutTime] = useState(
+    asValidDate(bookingData?.checkOutTime)
+  );
+  const [submitted, setSubmitted] = useState(false);
+
+  const checkInDateTime = combineDateAndTime(checkInDate, checkInTime);
+  const checkOutDateTime = combineDateAndTime(checkInDate, checkOutTime);
+  const now = new Date();
+
+  const errors = {
+    name:
+      name.trim().length < 2 || name.trim().length > 80
+        ? "Enter a name between 2 and 80 characters."
+        : "",
+    email: !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())
+      ? "Enter a valid email address."
+      : "",
+    checkInDate: !checkInDate
+      ? "Choose a date for your visit."
+      : !isSameOrFutureDay(checkInDate)
+      ? "Choose today or a future date."
+      : "",
+    checkInTime: !checkInTime
+      ? "Choose an arrival time."
+      : checkInDate && checkInDateTime && checkInDateTime <= now
+      ? "Choose a future arrival time."
+      : "",
+    checkOutTime: !checkOutTime
+      ? "Choose a departure time."
+      : checkInDateTime && checkOutDateTime && checkOutDateTime <= checkInDateTime
+      ? "Departure must be after arrival."
+      : "",
+  };
+
+  const hasErrors = Object.values(errors).some(Boolean);
+  const visibleError = (key, force = false) =>
+    submitted || force ? errors[key] : "";
+
+  const handleSubmit = (event) => {
+    event.preventDefault();
+    setSubmitted(true);
+
+    if (hasErrors) {
+      toast.error("Please review the highlighted details");
+      return;
+    }
 
     dispatch(
-      bookingInformation({
-        name,
-        email,
-        checkInDate: serializedCheckInDate,
-        checkInTime: serializedCheckInTime,
-        checkOutTime: serializedCheckOutTime,
+      saveBookingInformation({
+        name: name.trim(),
+        email: email.trim().toLowerCase(),
+        checkInDate: checkInDate.toISOString(),
+        checkInTime: checkInDateTime.toISOString(),
+        checkOutTime: checkOutDateTime.toISOString(),
       })
     );
 
     navigate("/tablebook");
   };
 
-  const combineDateAndTime = (date, time) => {
-    if (!date || !time) return null;
-    const newDate = new Date(date);
-    const hours = time.getHours();
-    const minutes = time.getMinutes();
-    newDate.setHours(hours);
-    newDate.setMinutes(minutes);
-    newDate.setSeconds(0);
-    newDate.setMilliseconds(0);
-    return newDate;
-  };
-
-  const isFormValid = () => {
-    // First check required fields
-    if (!name || !email || !checkInDate || !checkInTime || !checkOutTime) {
-      return false;
-    }
-
-    const checkInDateTime = combineDateAndTime(checkInDate, checkInTime);
-    const checkOutDateTime = combineDateAndTime(checkInDate, checkOutTime);
-
-    return checkOutDateTime > checkInDateTime;
-  };
-
   return (
-    <Box
-      sx={{
-        minHeight: "100vh",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        p: 2,
-        backgroundColor: "background.paper",
-      }}
-    >
-      <LocalizationProvider dateAdapter={AdapterDateFns}>
-        <Paper
-          elevation={3}
-          sx={{
-            p: 4,
-            width: "100%",
-            maxWidth: 800,
-            borderRadius: 4,
-            boxShadow: "0px 8px 24px rgba(0,0,0,0.1)",
-          }}
+    <Box component="section" className="page page-narrow booking-page">
+      <BookingSteps current={0} />
+
+      <Box className="page-header booking-header">
+        <Typography className="section-kicker">Step one of three</Typography>
+        <Typography component="h1" className="section-title">
+          When shall we set the table?
+        </Typography>
+        <Typography className="section-lead">
+          Tell us who is joining and when you would like to arrive. You can
+          review everything before paying.
+        </Typography>
+      </Box>
+
+      <Box component="form" onSubmit={handleSubmit} className="surface booking-card" noValidate>
+        <LocalizationProvider dateAdapter={AdapterDateFns}>
+          <Box className="booking-fields">
+            <TextField
+              label="Full name"
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              autoComplete="name"
+              fullWidth
+              error={Boolean(visibleError("name"))}
+              helperText={visibleError("name")}
+              inputProps={{ maxLength: 80 }}
+            />
+            <TextField
+              label="Email address"
+              type="email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              autoComplete="email"
+              fullWidth
+              error={Boolean(visibleError("email"))}
+              helperText={visibleError("email")}
+            />
+
+            <Box className="field-span-2">
+              <DatePicker
+                label="Visit date"
+                value={checkInDate}
+                onChange={setCheckInDate}
+                disablePast
+                format="EEE, MMM d, yyyy"
+                slotProps={{
+                  textField: {
+                    fullWidth: true,
+                    error: Boolean(visibleError("checkInDate")),
+                    helperText: visibleError("checkInDate"),
+                  },
+                }}
+              />
+            </Box>
+
+            <TimePicker
+              label="Arrival time"
+              value={checkInTime}
+              onChange={setCheckInTime}
+              format="h:mm a"
+              slotProps={{
+                textField: {
+                  fullWidth: true,
+                  error: Boolean(visibleError("checkInTime")),
+                  helperText: visibleError("checkInTime"),
+                },
+              }}
+            />
+            <TimePicker
+              label="Departure time"
+              value={checkOutTime}
+              onChange={setCheckOutTime}
+              format="h:mm a"
+              slotProps={{
+                textField: {
+                  fullWidth: true,
+                  error: Boolean(
+                    visibleError("checkOutTime", Boolean(checkOutTime))
+                  ),
+                  helperText: visibleError(
+                    "checkOutTime",
+                    Boolean(checkOutTime)
+                  ),
+                },
+              }}
+            />
+          </Box>
+        </LocalizationProvider>
+
+        <Stack
+          direction={{ xs: "column-reverse", sm: "row" }}
+          justifyContent="space-between"
+          spacing={1.5}
+          className="booking-actions"
         >
-          <Stack spacing={3} alignItems="center">
-            <Typography className="first-title" variant="h6">
-              Booking
-            </Typography>
-            <Typography className="second-title" variant="h4">
-              A Culinary Journey Awaits!
-            </Typography>
-
-            <Grid container spacing={2} sx={{ width: "100%" }}>
-              <Grid item xs={12} md={6}>
-                <TextField
-                  fullWidth
-                  label="Full Name"
-                  variant="outlined"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  sx={{ mb: 2 }}
-                  required
-                />
-              </Grid>
-
-              <Grid item xs={12} md={6}>
-                <TextField
-                  fullWidth
-                  label="Email"
-                  type="email"
-                  variant="outlined"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  sx={{ mb: 2 }}
-                  required
-                />
-              </Grid>
-
-              <Grid item xs={12}>
-                <FormControl fullWidth sx={{ mb: 2 }}>
-                  <FormLabel sx={{ mb: 1, fontWeight: 500 }}>
-                    Check-in Date
-                  </FormLabel>
-                  <DatePicker
-                    value={checkInDate}
-                    onChange={(newValue) => setCheckInDate(newValue)}
-                    renderInput={(params) => (
-                      <TextField {...params} fullWidth />
-                    )}
-                  />
-                </FormControl>
-              </Grid>
-
-              <Grid item xs={12} md={6}>
-                <FormControl fullWidth sx={{ mb: 2 }}>
-                  <FormLabel sx={{ mb: 1, fontWeight: 500 }}>
-                    Check-in Time
-                  </FormLabel>
-                  <TimePicker
-                    value={checkInTime}
-                    onChange={(newValue) => setCheckInTime(newValue)}
-                    renderInput={(params) => (
-                      <TextField {...params} fullWidth />
-                    )}
-                  />
-                </FormControl>
-              </Grid>
-
-              <Grid item xs={12} md={6}>
-                <FormControl fullWidth sx={{ mb: 2 }}>
-                  <FormLabel sx={{ mb: 1, fontWeight: 500 }}>
-                    Check-out Time
-                  </FormLabel>
-                  <TimePicker
-                    value={checkOutTime}
-                    onChange={(newValue) => {
-                      setCheckOutTime(newValue);
-
-                      if (checkInDate && checkInTime && newValue) {
-                        const checkInDateTime = combineDateAndTime(
-                          checkInDate,
-                          checkInTime
-                        );
-                        const checkOutDateTime = combineDateAndTime(
-                          checkInDate,
-                          newValue
-                        );
-                        if (checkOutDateTime <= checkInDateTime) {
-                          toast.error(
-                            "Check-out time must be after check-in time!"
-                          );
-                        }
-                      }
-                    }}
-                    renderInput={(params) => {
-                      let isInvalid = false;
-                      let errorMessage = "";
-
-                      if (checkInDate && checkInTime && checkOutTime) {
-                        const checkInDateTime = combineDateAndTime(
-                          checkInDate,
-                          checkInTime
-                        );
-                        const checkOutDateTime = combineDateAndTime(
-                          checkInDate,
-                          checkOutTime
-                        );
-                        isInvalid = checkOutDateTime <= checkInDateTime;
-                        errorMessage = isInvalid
-                          ? "Check-out time must be after check-in time"
-                          : "";
-                      }
-
-                      return (
-                        <TextField
-                          {...params}
-                          fullWidth
-                          error={isInvalid}
-                          helperText={errorMessage}
-                        />
-                      );
-                    }}
-                  />
-                </FormControl>
-              </Grid>
-
-              <Grid item xs={12}>
-                <Box
-                  sx={{
-                    mt: 3,
-                    display: "flex",
-                    justifyContent: "space-between",
-                    gap: 2, // Add space between the buttons
-                  }}
-                >
-                  <Button
-                    variant="outlined"
-                    onClick={() => navigate("/tables")} // Go back to the previous page
-                    size="large"
-                    sx={{
-                      px: 5,
-                      py: 1.5,
-                      fontSize: "1.1rem",
-                      borderRadius: 2,
-                    }}
-                  >
-                    Go Back
-                  </Button>
-                  <Button
-                    variant="contained"
-                    onClick={handleSubmit}
-                    size="large"
-                    disabled={!isFormValid()}
-                    sx={{
-                      px: 6,
-                      py: 1.5,
-                      fontSize: "1.1rem",
-                      borderRadius: 2,
-                    }}
-                  >
-                    Next
-                  </Button>
-                </Box>
-              </Grid>
-            </Grid>
-          </Stack>
-        </Paper>
-      </LocalizationProvider>
+          <Button
+            component={RouterLink}
+            to="/cart"
+            color="inherit"
+            startIcon={<ArrowBackRounded />}
+          >
+            Back to order
+          </Button>
+          <Button
+            type="submit"
+            variant="contained"
+            size="large"
+            endIcon={<ArrowForwardRounded />}
+          >
+            Choose a table
+          </Button>
+        </Stack>
+      </Box>
     </Box>
   );
 };

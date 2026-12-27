@@ -6,7 +6,6 @@ export const menuSlice = apiSlice.injectEndpoints({
     getMenu: builder.query({
       query: () => MENUS_URL,
       providesTags: ["Menu"],
-      keepUnusedDataFor: 5,
     }),
     updateMenu: builder.mutation({
       query: (menuData) => ({
@@ -21,6 +20,7 @@ export const menuSlice = apiSlice.injectEndpoints({
         url: `${MENUS_URL}/${id}`,
         method: "DELETE",
       }),
+      invalidatesTags: ["Menu"],
     }),
     createMenu: builder.mutation({
       query: (menuData) => ({
@@ -33,4 +33,9 @@ export const menuSlice = apiSlice.injectEndpoints({
   }),
 });
 
-export const { useGetMenuQuery, useUpdateMenuMutation, useDeleteMenuMutation, useCreateMenuMutation } = menuSlice;
+export const {
+  useGetMenuQuery,
+  useUpdateMenuMutation,
+  useDeleteMenuMutation,
+  useCreateMenuMutation,
+} = menuSlice;

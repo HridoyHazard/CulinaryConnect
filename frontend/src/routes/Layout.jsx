@@ -1,17 +1,18 @@
-import React from 'react'
-import Footer from '../components/Footer/Footer'
-import NavBar from '../components/Header/NavBar'
-import PageRoutes from './PageRoutes'
+import Footer from "../components/Footer/Footer";
+import NavBar from "../components/Header/NavBar";
+import PageRoutes from "./PageRoutes";
 
+const Layout = () => (
+  <>
+    <a href="#main-content" className="skip-link">
+      Skip to main content
+    </a>
+    <NavBar />
+    <main id="main-content" tabIndex={-1} style={{ flex: 1 }}>
+      <PageRoutes />
+    </main>
+    <Footer />
+  </>
+);
 
-const Layout = () => {
-  return (
-    <>
-    <NavBar/>
-    <PageRoutes/>
-    <Footer/>
-    </>
-  )
-}
-
-export default Layout
+export default Layout;

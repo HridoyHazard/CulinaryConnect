@@ -1,4 +1,4 @@
-import { BASE_URL, USERS_URL } from "../constants";
+import { USERS_URL } from "../constants";
 import { apiSlice } from "./apiSlice";
 
 export const userSlice = apiSlice.injectEndpoints({
@@ -9,6 +9,7 @@ export const userSlice = apiSlice.injectEndpoints({
         method: "POST",
         body: data,
       }),
+      invalidatesTags: ["User"],
     }),
     logout: builder.mutation({
       query: () => ({
@@ -18,22 +19,22 @@ export const userSlice = apiSlice.injectEndpoints({
     }),
     register: builder.mutation({
       query: (data) => ({
-        url: `${USERS_URL}`,
+        url: USERS_URL,
         method: "POST",
         body: data,
       }),
     }),
-    profile: builder.mutation({
+    updateProfile: builder.mutation({
       query: (data) => ({
         url: `${USERS_URL}/profile`,
         method: "PUT",
         body: data,
       }),
+      invalidatesTags: ["User"],
     }),
     getUsers: builder.query({
       query: () => USERS_URL,
       providesTags: ["User"],
-      keepUnusedDataFor: 5,
     }),
     deleteUser: builder.mutation({
       query: (id) => ({
@@ -49,7 +50,7 @@ export const {
   useLoginMutation,
   useLogoutMutation,
   useRegisterMutation,
-  useProfileMutation,
+  useUpdateProfileMutation,
   useGetUsersQuery,
-  useDeleteUserMutation
+  useDeleteUserMutation,
 } = userSlice;

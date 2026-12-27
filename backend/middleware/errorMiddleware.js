@@ -5,12 +5,40 @@ const notFound = (req, res, next) => {
 };
 
 const errorHandler = (err, req, res, next) => {
-  let statusCode = res.statusCode === 200 ? 500 : res.statusCode;
-  let message = err.message;
+  if (res.headersSent) {
+    return next(err);
+  }
+
+  let statusCode =
+    err.statusCode || (res.statusCode === 200 ? 500 : res.statusCode);
+  let message = err.message || "Internal server error";
+
+  if (err.name === "CastError") {
+    statusCode = 400;
+    message = "Invalid resource identifier";
+  } else if (err.name === "ValidationError") {
+    statusCode = 400;
+    message = Object.values(err.errors)
+      .map((error) => error.message)
+      .join(". ");
+  } else if (err.code === 11000) {
+    statusCode = 409;
+    const field = Object.keys(err.keyPattern || err.keyValue || {})[0];
+    message = field
+      ? `A record with that ${field} already exists`
+      : "A duplicate record already exists";
+  }
+
+  if (statusCode >= 500) {
+    console.error(err);
+    if (process.env.NODE_ENV === "production") {
+      message = "Something went wrong on our side. Please try again.";
+    }
+  }
 
   res.status(statusCode).json({
-    message: message,
-    stack: process.env.NODE_ENV === "production" ? null : err.stack,
+    message,
+    ...(process.env.NODE_ENV === "production" ? {} : { stack: err.stack }),
   });
 };
 
